@@ -8,10 +8,10 @@ This repository contains the user documentation for our NAS products — from un
 
 ## Online Documentation
 
-The help center is available at: **https://docs.stationpc.com**
+The help center is available at: **https://help.stationpc.com**
 
-- English: <https://docs.stationpc.com/docs>
-- 简体中文: <https://docs.stationpc.com/zh/docs>
+- English: <https://help.stationpc.com/>
+- 简体中文: <https://help.stationpc.com/zh>
 
 ## What's Inside
 
@@ -27,7 +27,7 @@ The help center is available at: **https://docs.stationpc.com**
 
 If you need help beyond the documentation:
 
-- **Help Center**: <https://docs.stationpc.com>
+- **Help Center**: <https://help.stationpc.com>
 - **Website**: <https://www.stationpc.com>
 - **StationNAS App**: available on the App Store, Google Play, and the StationPC website
 - **Support Email**: service@stationipc.com

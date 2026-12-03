@@ -1,7 +1,7 @@
 # StationOS Pro 帮助中心部署指南
 
 > 本文档描述 `StationPC-Technology/stationospro-docs` 帮助中心的自动化部署流程。
-> 线上站点：`https://docs.stationpc.com`（域名 DNS 由阿里云/腾讯云管理）
+> 切换步骤见 [域名切换手册](../cutover-checklist.md)。目标站点：`https://help.stationpc.com`（域名 DNS 由阿里云/腾讯云管理）
 
 ## 架构总览
 
@@ -37,13 +37,13 @@ GitHub（公开仓库 StationPC-Technology/stationospro-docs）
 - 服务器：阿里云 ECS，海外机房，已安装 Docker。
 - 云助手 Agent 在线（公共镜像默认安装），且 `SupportSessionManager = true`（会话管理兜底）。
 - 阿里云 RAM 已创建 OIDC 身份提供商与部署角色。
-- 域名 `docs.stationpc.com` 的 DNS 已可管理。
+- 域名 `help.stationpc.com` 的 DNS 已可管理。
 
 ## 一次性配置
 
 ### 1. DNS
 
-在阿里云/腾讯云为 `docs.stationpc.com` 添加 **A 记录**，指向服务器公网 IP。
+在阿里云/腾讯云为 `help.stationpc.com` 添加 **A 记录**，指向服务器公网 IP。
 
 ### 2. 服务器准备（首次）
 
@@ -55,8 +55,9 @@ sudo apt update && sudo apt install -y nginx certbot
 sudo mkdir -p /var/www/certbot
 
 # 安装 nginx 站点配置（配置文件见 nginx-host.example.conf）
-sudo cp docs/deployment/nginx-host.example.conf /etc/nginx/sites-available/docs.stationpc.com
-sudo ln -sf /etc/nginx/sites-available/docs.stationpc.com /etc/nginx/sites-enabled/
+sudo install -Dm644 docs/deployment/nginx-help-legacy-redirects.conf /etc/nginx/snippets/nginx-help-legacy-redirects.conf
+sudo cp docs/deployment/nginx-host.example.conf /etc/nginx/sites-available/help.stationpc.com
+sudo ln -sf /etc/nginx/sites-available/help.stationpc.com /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -64,7 +65,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ```bash
 # 首次签发（需 DNS 已生效、80 端口公网可达）
-sudo certbot certonly --webroot -w /var/www/certbot -d docs.stationpc.com
+sudo certbot certonly --webroot -w /var/www/certbot -d help.stationpc.com
 
 # 验证自动续期已就绪
 sudo systemctl list-timers | grep certbot
@@ -193,7 +194,7 @@ acs:ram::<account-id>:role/github-actions-deploy
 
 | 名称 | 值 |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://docs.stationpc.com` |
+| `NEXT_PUBLIC_SITE_URL` | `https://help.stationpc.com` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | PostHog 项目 key（可选） |
 | `NEXT_PUBLIC_POSTHOG_HOST` | PostHog host（可选） |
 | `ALIYUN_OIDC_PROVIDER_ARN` | `acs:ram::<account-id>:oidc-provider/github-actions` |
@@ -338,16 +339,15 @@ docker inspect stationnas-docs --format '{{index .Config.Labels "deploy.sha"}}'
 docker inspect stationnas-docs --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -c '^FEEDBACK_API_'
 
 # 站点
-curl -I https://docs.stationpc.com/            # 200
-curl -I https://docs.stationpc.com/docs        # 200（英文，默认语言）
-curl -I https://docs.stationpc.com/zh/docs     # 200（中文）
-curl -s https://docs.stationpc.com/api/search   # 返回 JSON，搜索可用
-curl -I https://docs.stationpc.com/llms.txt    # 200
+curl -I https://help.stationpc.com/            # 200
+curl -I https://help.stationpc.com/zh     # 200（中文）
+curl -s https://help.stationpc.com/api/search   # 返回 JSON，搜索可用
+curl -I https://help.stationpc.com/llms.txt    # 200
 ```
 
 - 浏览器提交一次文档反馈，确认 `FEEDBACK_API_*` 生效。
 - `docker logs --tail 100 stationnas-docs` 无启动错误。
-- 从管理 IP 之外执行 `nc -vz -w 5 docs.stationpc.com 22` 应超时/拒绝；管理 IP 仍可 SSH。
+- 从管理 IP 之外执行 `nc -vz -w 5 help.stationpc.com 22` 应超时/拒绝；管理 IP 仍可 SSH。
 - ECS 控制台“会话管理”可登录，`SupportSessionManager=true`。
 - ActionTrail 能看到 `AssumeRoleWithOIDC` 和 `RunCommand` 事件。
 
