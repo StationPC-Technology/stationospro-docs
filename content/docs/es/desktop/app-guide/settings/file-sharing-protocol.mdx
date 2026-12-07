@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: Protocolos de compartición de archivos
 description: Configurar los servicios de archivos SMB, WebDAV, FTP, NFS y Time Machine
 ---
@@ -124,6 +124,54 @@ NFS se utiliza habitualmente en Linux, Unix, máquinas virtuales o algunos repro
 | Interruptor del servicio NFS | Solo después de activarlo se puede montar mediante una dirección NFS. |
 | Configurar el alcance de directorios visibles | No está disponible cuando el servicio está desactivado; una vez activado, permite configurar los directorios visibles a través de NFS. |
 | Método de conexión | Ofrece ejemplos de macOS `nfs://IP/ruta` y Windows `\\IP\ruta`. |
+
+### Conectar a NFS desde Linux
+
+1. Confirme que el servicio NFS esté activado y copie la dirección NFS mostrada en la página. Linux usa el formato `servidor:/ruta`; por ejemplo, cambie `nfs://192.168.1.10/mnt/share/5001/nfs` por `192.168.1.10:/mnt/share/5001/nfs`. Utilice siempre la ruta que muestre la interfaz.
+2. Instale las herramientas cliente de NFS:
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. Cree un punto de montaje y monte el directorio compartido:
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. Compruebe el montaje y acceda a los archivos:
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. Para desconectar temporalmente, ejecute:
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+Para montar el recurso compartido automáticamente al arrancar, añada la siguiente línea a `/etc/fstab` y pruébela con `sudo mount -a`:
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` evita que un NAS sin conexión bloquee el arranque de Linux. Antes de modificar `fstab`, se recomienda hacer una copia de seguridad.
 
 <Callout title="Aviso de seguridad" type="warn">
   - Es posible que NFS no realice la verificación de usuario y contraseña; actívelo solo en redes locales de confianza y limite el acceso mediante el alcance de directorios visibles y los permisos de los clientes.

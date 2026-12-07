@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: Protocoles de partage de fichiers
 description: Configurer les services de fichiers SMB, WebDAV, FTP, NFS et Time Machine
 ---
@@ -124,6 +124,54 @@ NFS est couramment utilisé pour monter directement des répertoires partagés d
 | Interrupteur du service NFS | Le montage via une adresse NFS n'est possible qu'après activation. |
 | Configurer la plage de répertoires visibles | Indisponible lorsque le service est désactivé ; une fois activé, permet de configurer les répertoires visibles via NFS. |
 | Mode de connexion | Fournir des exemples pour macOS `nfs://IP/chemin` et Windows `\\IP\chemin`. |
+
+### Se connecter à NFS depuis Linux
+
+1. Vérifiez que le service NFS est activé et copiez l’adresse NFS affichée sur la page. Linux utilise le format `serveur:/chemin` ; par exemple, réécrivez `nfs://192.168.1.10/mnt/share/5001/nfs` en `192.168.1.10:/mnt/share/5001/nfs`. Utilisez toujours le chemin affiché par l’interface.
+2. Installez les outils clients NFS :
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. Créez un point de montage et montez le répertoire partagé :
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. Vérifiez le montage et accédez aux fichiers :
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. Pour déconnecter temporairement, exécutez :
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+Pour monter le partage automatiquement au démarrage, ajoutez la ligne suivante à `/etc/fstab`, puis testez-la avec `sudo mount -a` :
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` évite qu’un NAS hors ligne bloque le démarrage de Linux. Sauvegardez le fichier `fstab` avant de le modifier.
 
 <Callout title="Conseil de sécurité" type="warn">
   - NFS peut ne pas vérifier le compte et le mot de passe ; activez-le uniquement sur un réseau local de confiance et limitez l'accès via la plage de répertoires visibles et les autorisations des clients.

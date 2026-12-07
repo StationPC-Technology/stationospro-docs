@@ -124,6 +124,54 @@ NFS 常用于 Linux、Unix、虚拟机或部分播放设备直接挂载共享目
 | 设置可见目录范围 | 服务未开启时不可用；开启后可配置 NFS 可见目录。 |
 | 连接方式 | 提供 macOS `nfs://IP/路径` 与 Windows `\\IP\路径` 示例。 |
 
+### 在 Linux 上连接 NFS
+
+1. 确认 NFS 服务已开启，并复制页面显示的 NFS 地址。Linux 使用 `服务器:/路径` 格式，例如把 `nfs://192.168.1.10/mnt/share/5001/nfs` 改写为 `192.168.1.10:/mnt/share/5001/nfs`。实际路径以页面显示为准。
+2. 安装 NFS 客户端工具：
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. 创建挂载点并挂载共享目录：
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. 检查挂载结果并访问文件：
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. 如需临时断开，执行：
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+如需开机自动挂载，向 `/etc/fstab` 添加以下配置后执行 `sudo mount -a` 测试：
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` 可避免 NAS 离线时阻塞 Linux 启动；修改 fstab 前建议先备份该文件。
+
 <Callout title="安全提示" type="warn">
   - NFS 可能不进行账号密码验证，请只在可信局域网内开启，并通过可见目录范围和客户端权限限制访问。
   - SMB1、NTLMv1、明文 FTP/HTTP 均存在安全风险。设备兼容时优先使用 SMB3、HTTPS、FTPS 或 SFTP。
