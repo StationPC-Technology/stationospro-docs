@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: Dateifreigabeprotokolle
 description: Konfigurieren der Dateidienste SMB, WebDAV, FTP, NFS und Time Machine
 ---
@@ -124,6 +124,54 @@ NFS wird häufig verwendet, damit Linux-, Unix-, virtuelle Maschinen oder einige
 | NFS-Dienstschalter | Erst nach Aktivierung kann über eine NFS-Adresse eingebunden werden. |
 | Sichtbaren Verzeichnisbereich festlegen | Nicht verfügbar, solange der Dienst ausgeschaltet ist; nach Aktivierung können die über NFS sichtbaren Verzeichnisse konfiguriert werden. |
 | Verbindungsmethode | Enthält Beispiele für macOS (`nfs://IP/Pfad`) und Windows (`\\IP\Pfad`). |
+
+### NFS unter Linux verbinden
+
+1. Stellen Sie sicher, dass der NFS-Dienst aktiviert ist, und kopieren Sie die auf der Seite angezeigte NFS-Adresse. Linux verwendet das Format `Server:/Pfad`. Beispiel: Schreiben Sie `nfs://192.168.1.10/mnt/share/5001/nfs` als `192.168.1.10:/mnt/share/5001/nfs` um. Verwenden Sie stets den auf der Oberfläche angezeigten Pfad.
+2. Installieren Sie die NFS-Client-Werkzeuge:
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. Erstellen Sie einen Einhängepunkt und binden Sie das freigegebene Verzeichnis ein:
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. Prüfen Sie das Einbinden und greifen Sie auf die Dateien zu:
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. Um die Verbindung vorübergehend zu trennen, führen Sie Folgendes aus:
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+Um die Freigabe beim Start automatisch einzubinden, fügen Sie die folgende Zeile zu `/etc/fstab` hinzu und testen Sie sie mit `sudo mount -a`:
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` verhindert, dass ein offline befindliches NAS den Linux-Start blockiert. Sichern Sie die Datei `fstab`, bevor Sie sie ändern.
 
 <Callout title="Sicherheitshinweis" type="warn">
   - NFS führt möglicherweise keine Verifizierung von Benutzername und Passwort durch. Aktivieren Sie NFS nur in vertrauenswürdigen lokalen Netzwerken und beschränken Sie den Zugriff über den sichtbaren Verzeichnisbereich und Client-Berechtigungen.

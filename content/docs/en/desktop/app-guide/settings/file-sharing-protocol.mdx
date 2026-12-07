@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: File Sharing Protocol
 description: Configure SMB, WebDAV, FTP, NFS, and Time Machine
 ---
@@ -96,6 +96,54 @@ NFS lets compatible clients mount shared folders directly. The interface notes t
 ![NFS](/images/common/app-guide/settings-img/file-sharing-nfs.png)
 
 NFS provides a service switch, visible-folder-scope entry point after the service is enabled, and macOS/Windows connection addresses such as `nfs://IP/path`.
+
+### Connect from Linux
+
+1. Enable NFS and copy the address shown on the page. Linux uses `server:/path`; for example, rewrite `nfs://192.168.1.10/mnt/share/5001/nfs` as `192.168.1.10:/mnt/share/5001/nfs`. Always use the path shown by the interface.
+2. Install the NFS client tools:
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. Create a mount point and mount the share:
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. Check the mount and access the files:
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. To disconnect temporarily, run:
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+To mount the share at startup, add the following line to `/etc/fstab`, then run `sudo mount -a` to test it:
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` prevents an offline NAS from blocking Linux startup. Back up `fstab` before changing it.
 
 <Callout title="Security" type="warn">
   Use NFS only on trusted networks because it may not require account authentication. Prefer SMB3, HTTPS, FTPS, or SFTP over SMB1, NTLMv1, and cleartext FTP/HTTP.
