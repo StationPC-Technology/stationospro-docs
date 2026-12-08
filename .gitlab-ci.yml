@@ -1,0 +1,167 @@
+# =============================================================================
+# 内网预览站部署（GitLab CI + Docker 镜像）
+# =============================================================================
+# 目标：GitLab main 分支 push 后，构建 Docker 镜像推到 GitLab Container
+#       Registry，内网服务器拉取镜像运行，供运营、产品先评审；确认后再推送
+#       GitHub 走原有 Actions 流程发布公网。
+#
+# 流程：
+#   build-image  shell executor 直接用宿主机 docker build
+#                → 推 $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+#   deploy       SSH 到服务器 → docker login registry → 拉取镜像
+#                → docker run（独立容器名/端口/env 文件/资源限制）
+#                → 健康检查 → 失败自动回滚到上一镜像
+#
+# 设计约束：
+#   - 不修改服务器 /etc/docker/daemon.json（改动会重启 daemon，影响其他容器）
+#   - 容器独立命名、独立端口、独立 env 文件，不与机器上其他服务冲突
+#   - 基础镜像通过 NODE_IMAGE 变量指定，默认 node:22-alpine（Runner 宿主机预拉一次）
+#
+# 服务器一次性配置、变量清单与排障见 docs/deployment/local-gitlab-preview.md。
+#
+# 需要的 CI/CD 变量（Settings → CI/CD → Variables）：
+#   PREVIEW_SITE_URL           内网访问地址，构建时内联（如 http://192.168.1.50:3001）
+#   PREVIEW_DEPLOY_HOST        服务器内网 IP 或主机名
+#   PREVIEW_DEPLOY_USER        SSH 用户（需在 docker 组）
+#   PREVIEW_SSH_PRIVATE_KEY    File 类型：部署私钥
+#   PREVIEW_SSH_KNOWN_HOSTS    File 类型：ssh-keyscan 输出
+#   PREVIEW_REGISTRY_USER      Deploy Token 用户名（read_registry）
+#   PREVIEW_REGISTRY_PASSWORD  Deploy Token 密码（Masked）
+#   PREVIEW_DEPLOY_PORT        可选，默认 22
+#   PREVIEW_DEPLOY_PATH        可选，默认 /opt/stationnas-docs-preview
+#   PREVIEW_PORT               可选，默认 3001
+#   PREVIEW_CONTAINER          可选，默认 stationnas-docs-preview
+#   PREVIEW_ENV_FILE           可选，默认 /opt/stationnas-docs-preview/preview.env
+#   PREVIEW_CONTAINER_MEMORY   可选，默认 768m
+#   NODE_IMAGE                 可选，默认 node:22-alpine
+#   NPM_REGISTRY               可选，默认 https://registry.npmmirror.com
+# =============================================================================
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+stages:
+  - build
+  - deploy
+
+variables:
+  # 预览站关闭 PostHog（空值被 next build 内联，analytics.tsx 检测到空 key 会跳过）
+  NEXT_PUBLIC_POSTHOG_KEY: ""
+  NEXT_PUBLIC_POSTHOG_HOST: ""
+
+# shell executor：docker 命令直接跑在 Runner 宿主机上，避免再拉 dind 镜像。
+# tag 必须与注册 Runner 时填写的 tag 一致，否则 job 会一直 pending。
+default:
+  tags:
+    - preview-deploy
+  interruptible: true
+
+build-image:
+  stage: build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  before_script:
+    - command -v docker >/dev/null 2>&1 || { echo "ERROR: Runner 宿主机未安装 docker"; exit 1; }
+    - docker info >/dev/null 2>&1 || { echo "ERROR: Runner 用户没有 docker 权限（加入 docker 组后重登）"; exit 1; }
+    - printf '%s' "$CI_JOB_TOKEN" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - |
+      set -eu
+      : "${PREVIEW_SITE_URL:?请先配置 CI/CD 变量 PREVIEW_SITE_URL}"
+      IMAGE="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+      docker build \
+        --build-arg NODE_IMAGE="${NODE_IMAGE:-node:22-alpine}" \
+        --build-arg NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmmirror.com}" \
+        --build-arg NEXT_PUBLIC_SITE_URL="$PREVIEW_SITE_URL" \
+        --build-arg NEXT_PUBLIC_POSTHOG_KEY="" \
+        --build-arg NEXT_PUBLIC_POSTHOG_HOST="" \
+        -t "$IMAGE" .
+      docker push "$IMAGE"
+      printf '%s\n' "$IMAGE" > image.txt
+      echo "已推送 $IMAGE"
+  artifacts:
+    name: "preview-image-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - image.txt
+    expire_in: 3 days
+
+deploy:
+  stage: deploy
+  needs:
+    - job: build-image
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  environment:
+    name: preview
+    url: $PREVIEW_SITE_URL
+  # 同一时间只允许一个部署，避免并发替换容器
+  resource_group: preview-deploy
+  interruptible: false
+  before_script:
+    - |
+      if ! command -v ssh >/dev/null 2>&1; then
+        if command -v apk >/dev/null 2>&1; then
+          apk add --no-cache openssh-client
+        elif command -v apt-get >/dev/null 2>&1; then
+          apt-get update -qq && apt-get install -y -qq openssh-client
+        else
+          echo "ERROR: 缺少 ssh 客户端"; exit 1
+        fi
+      fi
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - |
+      if [ -f "$PREVIEW_SSH_PRIVATE_KEY" ]; then
+        install -m 600 "$PREVIEW_SSH_PRIVATE_KEY" "$HOME/.ssh/preview_deploy_key"
+      else
+        printf '%s\n' "$PREVIEW_SSH_PRIVATE_KEY" > "$HOME/.ssh/preview_deploy_key"
+        chmod 600 "$HOME/.ssh/preview_deploy_key"
+      fi
+    - |
+      if [ -f "$PREVIEW_SSH_KNOWN_HOSTS" ]; then
+        install -m 644 "$PREVIEW_SSH_KNOWN_HOSTS" "$HOME/.ssh/known_hosts"
+      else
+        printf '%s\n' "$PREVIEW_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+      fi
+  script:
+    - |
+      set -eu
+      : "${PREVIEW_DEPLOY_HOST:?请先配置 CI/CD 变量 PREVIEW_DEPLOY_HOST}"
+      : "${PREVIEW_DEPLOY_USER:?请先配置 CI/CD 变量 PREVIEW_DEPLOY_USER}"
+      : "${PREVIEW_REGISTRY_USER:?请先配置 CI/CD 变量 PREVIEW_REGISTRY_USER}"
+      : "${PREVIEW_REGISTRY_PASSWORD:?请先配置 CI/CD 变量 PREVIEW_REGISTRY_PASSWORD}"
+
+      IMAGE="$(cat image.txt)"
+      PORT="${PREVIEW_PORT:-3001}"
+      REMOTE_PATH="${PREVIEW_DEPLOY_PATH:-/opt/stationnas-docs-preview}"
+      CONTAINER="${PREVIEW_CONTAINER:-stationnas-docs-preview}"
+      ENV_FILE="${PREVIEW_ENV_FILE:-$REMOTE_PATH/preview.env}"
+      MEMORY="${PREVIEW_CONTAINER_MEMORY:-768m}"
+      LOCAL_REPO="${CONTAINER}-image"
+      TARGET="${PREVIEW_DEPLOY_USER}@${PREVIEW_DEPLOY_HOST}"
+      SSH_OPTS="-p ${PREVIEW_DEPLOY_PORT:-22} -i $HOME/.ssh/preview_deploy_key \
+        -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+        -o UserKnownHostsFile=$HOME/.ssh/known_hosts \
+        -o ConnectTimeout=15 -o ServerAliveInterval=15"
+
+      echo "==> 准备远端目录 $REMOTE_PATH"
+      ssh $SSH_OPTS "$TARGET" "mkdir -p '$REMOTE_PATH/incoming'"
+
+      echo "==> 登录镜像仓库 $CI_REGISTRY"
+      printf '%s' "$PREVIEW_REGISTRY_PASSWORD" | ssh $SSH_OPTS "$TARGET" \
+        "docker login -u '$PREVIEW_REGISTRY_USER' --password-stdin '$CI_REGISTRY'"
+
+      echo "==> 上传部署脚本"
+      tar -czf - scripts/deploy/preview-docker-deploy.sh \
+        | ssh $SSH_OPTS "$TARGET" "tar -xzf - -C '$REMOTE_PATH/incoming'"
+
+      echo "==> 部署 $IMAGE"
+      ssh $SSH_OPTS "$TARGET" \
+        "IMAGE='$IMAGE' CONTAINER='$CONTAINER' HOST_PORT='$PORT' ENV_FILE='$ENV_FILE' \
+         CONTAINER_MEMORY='$MEMORY' LOCAL_REPO='$LOCAL_REPO' PREVIEW_KEEP='${PREVIEW_KEEP:-3}' \
+         sh '$REMOTE_PATH/incoming/scripts/deploy/preview-docker-deploy.sh'"

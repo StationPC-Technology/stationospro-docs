@@ -2,6 +2,8 @@
 
 > 本文档描述 `StationPC-Technology/stationospro-docs` 帮助中心的自动化部署流程。
 > 切换步骤见 [域名切换手册](../cutover-checklist.md)。目标站点：`https://help.stationpc.com`（域名 DNS 由阿里云/腾讯云管理）
+>
+> 内网预览站（GitLab CI，评审后再发布公网）见 [本地 GitLab 内网预览站](local-gitlab-preview.md)。
 
 ## 架构总览
 

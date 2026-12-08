@@ -1,5 +1,8 @@
 # ---------- build ----------
-FROM node:22-alpine AS build
+# 基础镜像可通过 build-arg 换成内网/加速地址，例如：
+#   --build-arg NODE_IMAGE=registry.internal/library/node:22-alpine
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 
 # lastModified() reads Git commit timestamps during the production build.
@@ -11,9 +14,13 @@ RUN apk add --no-cache git
 COPY package.json package-lock.json ./
 COPY . .
 
-# 依赖安装：增加 npm 网络重试，避免 GitHub Actions 构建期 registry 抖动导致失败
-# （lockfile 的 resolved 统一为官方 registry.npmjs.org，镜像内无需额外配置源）
-RUN npm config set fetch-retries 5 \
+# npm 源可通过 build-arg 覆盖（国内 CI 传 https://registry.npmmirror.com）。
+# lockfile 的 resolved 指向 registry.npmjs.org；npm 默认 replace-registry-host=npmjs，
+# 会把该 host 替换成这里配置的 registry，因此换源对 npm ci 生效。
+ARG NPM_REGISTRY=https://registry.npmjs.org
+RUN npm config set registry "$NPM_REGISTRY" \
+ && npm config set replace-registry-host npmjs \
+ && npm config set fetch-retries 5 \
  && npm config set fetch-retry-mintimeout 20000 \
  && npm config set fetch-retry-maxtimeout 120000 \
  && npm ci --no-audit --no-fund
@@ -30,7 +37,7 @@ ENV NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST
 RUN npm run build
 
 # ---------- runtime ----------
-FROM node:22-alpine AS runtime
+FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
