@@ -15,22 +15,11 @@ deploy-preview:
   environment:
     name: preview
     url: 'http://$PREVIEW_IP:3002'
-  before_script:
-    - command -v curl >/dev/null 2>&1 || apk add --no-cache curl
   script:
     - |
       set -eu
       : "${PREVIEW_IP:?Set PREVIEW_IP in GitLab CI/CD variables}"
 
       docker compose --progress plain -p stationpc-help-preview -f compose.preview.yaml build
-      docker compose -p stationpc-help-preview -f compose.preview.yaml up -d --no-build --pull never --wait
-
-      preview_url="http://$PREVIEW_IP:3002"
-      preview_status="$(curl --noproxy '*' --silent --show-error --fail \
-        --retry 10 --retry-connrefused --retry-max-time 30 --max-time 5 \
-        --output /dev/null --write-out '%{http_code}' "$preview_url/zh/desktop")"
-      if [ "$preview_status" != 200 ]; then
-        echo "Preview check failed: HTTP $preview_status"
-        exit 1
-      fi
-      echo "Preview ready: $preview_url ($CI_COMMIT_SHA)"
+      docker compose -p stationpc-help-preview -f compose.preview.yaml up -d --no-build --pull never --wait --wait-timeout 90
+      echo "Preview ready: http://$PREVIEW_IP:3002 ($CI_COMMIT_SHA)"

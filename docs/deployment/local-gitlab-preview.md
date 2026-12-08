@@ -23,7 +23,7 @@
 
 3. 在 GitLab 项目确认 Runner 显示在线，标签是 `stationpc-preview`。标签要填在 Runner 的 **Tags** 字段。
 
-挂载 Docker socket 会授予作业宿主机 Docker 管理权限，因此此 Runner 仅用于本项目和受保护分支。流水线使用 `docker:28-cli` 并安装健康检查所需的 `curl`。
+挂载 Docker socket 会授予作业宿主机 Docker 管理权限，因此此 Runner 仅用于本项目和受保护分支。流水线使用 `docker:28-cli`，预览容器用自带的 Node.js 执行健康检查。
 
 ## 设置 GitLab 变量
 
@@ -38,7 +38,7 @@
 
 ## 验证首次部署
 
-推送包含 `.gitlab-ci.yml` 的提交到**内网 GitLab 默认分支**。在 GitLab 的 **Build → Pipelines** 查看 `deploy-preview`。作业会先构建镜像，成功后再更新 `stationpc-help-preview` 项目下的 `docs` 服务，并检查 `/zh/desktop` 是否返回 HTTP 200。构建失败时，现有预览容器继续运行。
+推送包含 `.gitlab-ci.yml` 的提交到**内网 GitLab 默认分支**。在 GitLab 的 **Build → Pipelines** 查看 `deploy-preview`。作业会先构建镜像，成功后再更新 `stationpc-help-preview` 项目下的 `docs` 服务。Compose 等待预览容器的 `/zh/desktop` 返回 HTTP 200，最长等待 90 秒。构建失败时，现有预览容器继续运行。
 
 自动部署沿用手动部署的项目名 `stationpc-help-preview` 和服务名 `docs`。如果服务器上已有这个项目的手动实例，第一次作业会直接更新该实例。
 
@@ -56,5 +56,5 @@ curl --noproxy '*' -fsS -o /dev/null -w '%{http_code}\n' \
 
 ```bash
 docker compose --progress plain -p stationpc-help-preview -f compose.preview.yaml build &&
-docker compose -p stationpc-help-preview -f compose.preview.yaml up -d --no-build --pull never --wait
+docker compose -p stationpc-help-preview -f compose.preview.yaml up -d --no-build --pull never --wait --wait-timeout 90
 ```
