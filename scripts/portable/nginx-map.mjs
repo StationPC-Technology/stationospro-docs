@@ -35,6 +35,16 @@ const RETIRED = new Set([
   'guides/basics/platform-guide/integrate-with-spa',
 ]);
 const RETIRE_REASON = 'Authing OSS 遗留功能已退役（合并计划 §2.7）';
+// 旧站 `public/` 下的静态页：不走 VuePress 路由，语言段写在文件名里
+// （`/policies/agreement_zh.html`）。只有实际存在的文件算旧链接，不生成
+// 去后缀、加尾斜杠之类的别名——旧站对那些地址只回落首页。
+// 键是去掉语言段的相对路径，值是新站 `portable/` 下的落点。
+const STATIC_PAGES = {
+  'policies/agreement': 'policies/user-agreement',
+  'policies/privacy': 'policies/privacy-policy',
+};
+// 文件名里的语言段 → 新语言目录（旧站只发布过这六种语言）
+const STATIC_FILE_LOCALES = { zh: 'zh', 'zh-TW': 'zh-Hant', en: 'en', 'ja-JP': 'ja', 'ko-KR': 'ko', 'de-DE': 'de' };
 const SAFE_PATH = /^\/(?:[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\/)*(?:[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)?$/;
 
 function walk(dir, base = '') {
@@ -149,7 +159,7 @@ function buildHelpRules(rows) {
   addRule(rules, '/index.html', { to: '/', kind: 'home-alias', source: 'docs/README.md' });
 
   // 先保留实际发布的文件形态，再填充没有真实文件占用的别名。
-  for (const row of rows.filter((entry) => entry.locale === 'en')) {
+  for (const row of rows.filter((entry) => entry.locale === 'en' && entry.kind !== 'static')) {
     const { from, to, kind, source } = row;
     if (kind === 'fallback') throw new Error(`请明确旧页面的落点或退役原因：${from}`);
     const rule = { to, kind, source, ...(kind === 'retired' ? { reason: RETIRE_REASON } : {}) };
@@ -164,6 +174,9 @@ function buildHelpRules(rows) {
     for (const from of variants) {
       if (!published.has(from)) addRule(rules, from, rule);
     }
+  }
+  for (const { from, to, kind, source } of rows.filter((entry) => entry.kind === 'static')) {
+    addRule(rules, from, { to, kind, source });
   }
   return [...rules].sort(([a], [b]) => a.localeCompare(b)).map(([from, rule]) => ({ from, ...rule }));
 }
@@ -201,6 +214,24 @@ function main() {
         to: newUrl,
         kind,
         source: path.posix.join('docs', oldDir, 'pocketcloud', rel),
+      });
+    }
+  }
+
+  for (const [name, slug] of Object.entries(STATIC_PAGES)) {
+    for (const [fileLocale, newLocale] of Object.entries(STATIC_FILE_LOCALES)) {
+      const rel = `${name}_${fileLocale}.html`;
+      const source = path.posix.join('docs/.vuepress/public', rel);
+      if (!exists(path.join(OLD, source))) throw new Error(`找不到旧站静态页：${source}`);
+      const target = resolvePage(slug, path.join(CONTENT, newLocale, 'portable'));
+      if (!target) throw new Error(`静态页落点不存在：${newLocale}/portable/${slug}`);
+      const prefix = LOCALES.find(({ newLocale: l }) => l === newLocale).siteName;
+      rows.push({
+        locale: newLocale,
+        from: `/${rel}`,
+        to: `${prefix === '/' ? '' : prefix}/${target}`,
+        kind: 'static',
+        source,
       });
     }
   }

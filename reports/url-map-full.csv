@@ -744,3 +744,15 @@ de,/de-DE/pocketcloud/video_tutorial/installation/dock,/de/portable/video_tutori
 de,/de-DE/pocketcloud/video_tutorial/installation/pocketcloud,/de/portable/video_tutorial/installation/pocketcloud,page
 de,/de-DE/pocketcloud/video_tutorial/public_share/,/de/portable/video_tutorial/public_share,page
 de,/de-DE/pocketcloud/video_tutorial/usb-mode/,/de/portable/video_tutorial/usb-mode,page
+zh,/policies/agreement_zh.html,/zh/portable/policies/user-agreement,static
+zh-Hant,/policies/agreement_zh-TW.html,/zh-Hant/portable/policies/user-agreement,static
+en,/policies/agreement_en.html,/portable/policies/user-agreement,static
+ja,/policies/agreement_ja-JP.html,/ja/portable/policies/user-agreement,static
+ko,/policies/agreement_ko-KR.html,/ko/portable/policies/user-agreement,static
+de,/policies/agreement_de-DE.html,/de/portable/policies/user-agreement,static
+zh,/policies/privacy_zh.html,/zh/portable/policies/privacy-policy,static
+zh-Hant,/policies/privacy_zh-TW.html,/zh-Hant/portable/policies/privacy-policy,static
+en,/policies/privacy_en.html,/portable/policies/privacy-policy,static
+ja,/policies/privacy_ja-JP.html,/ja/portable/policies/privacy-policy,static
+ko,/policies/privacy_ko-KR.html,/ko/portable/policies/privacy-policy,static
+de,/policies/privacy_de-DE.html,/de/portable/policies/privacy-policy,static

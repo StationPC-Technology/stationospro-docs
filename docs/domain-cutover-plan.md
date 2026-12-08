@@ -27,10 +27,12 @@
 2. 补迁已知的 11 月 27 日更新日志及其他已发布增量。先更新中文源和相邻导航，再用 `translate-docs` 同步七种译文和 `sourceHash`，运行仓库内容检查。
 3. 用已部署的 VuePress 文件、旧站 HTML 和路由资源发现链接。加入近期访问日志中有实际流量的页面路径，以及能取得的包装二维码样本。日志入库前只保留路径和验收所需字段。快照记录原始 URL、旧站响应分类和页面标识。根路径单独验证，其他路径结合发布文件、页面标题和响应内容识别首页回退。
 4. 逐条复核映射落点。旧 `contact/contact` 对应 `/portable/contact`，旧 `trouble_issue/connect_issue` 对应 `/portable/troubleshooting/connect-issue`，旧搜索入口对应 `/portable`，验收时同时验证搜索功能。分类目录有明确的新入口时使用该入口。缺少对应内容时，先判断补迁或显式退役，由负责人确认后记录最终处理结果。
+5. 旧站用户协议、隐私政策是 `public/policies/` 下的 12 个静态页（`/policies/{agreement|privacy}_{语言}.html`，六种语言），不在 VuePress 路由里。2026-12-07 已原样迁到 `portable/policies`（不进侧栏），12 个旧地址按文件名里的语言落到对应译文；`zh`、`zh-Hant`、`en`、`ja`、`ko`、`de` 沿用旧站已发布的文本，`fr`、`es` 由中文新译。
 
 ### 2. 生成 Nginx 精确匹配
 
 - 在 [现有生成器](../scripts/portable/nginx-map.mjs) 增加 `help` 产物。通过 `LEGACY_DOCS_ROOT` 指定旧站输入，保留现有 CSV 格式供迁移脚本使用。新产物为 `docs/deployment/nginx-help-legacy-redirects.conf`，配套发布清单逐个记录精确源路径、目标或 `410`、原因及发现来源。
+- 静态页（清单里 `kind` 为 `static`）只登记实际存在的文件地址，不生成去后缀、加尾斜杠的别名——旧站对那些地址只回落首页。同一组映射在 `next.config.mjs` 的 `legacyPoliciesRedirects` 里也有一份，Nginx 规则未发布时由 Next 兜底；改映射时两处一起改。
 - 先登记旧站实际发布和对外分享的路径，再为同一页面生成能确定归属的 `x`、`x/`、`x.html`、`x/index.html` 变体。若扁平页和目录页各有真实页面，保留各自的精确路径。两个来源对同一个精确路径给出不同结果时，生成器报错，由映射表显式消歧。所有跳转目标在英文内容路由中校验，退役规则须有已批准的理由。
 - 将生成的配置加载到新服务器上 `help.stationpc.com` 的 HTTPS 虚拟主机。精确规则先匹配，普通请求反代 Next。由 Next 处理自身的尾斜杠、i18n、Markdown 和现有 `/docs` 历史路由。旧首页 `/` 直接显示新首页，`/index.html` 一跳到 `/`。
 - 初次发布使用 `307`，保留查询串。观察 1–2 周并复验通过后，显式生成 `308` 版本，再执行 `nginx -t`、reload 和复测。退役页始终返回 `410`。

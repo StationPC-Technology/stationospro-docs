@@ -108,6 +108,35 @@ function legacySiteRedirects() {
   return rules;
 }
 
+// 旧站的用户协议、隐私政策不在 VuePress 路由里，而是 `public/policies/` 下的静态 HTML：
+// `/policies/{agreement|privacy}_{语言}.html`，文件名里只有这六种语言（没有 fr / es）。
+// 内容已迁到便携式线（portable/policies），旧链接按语言落到对应译文；en 是默认语言，URL 不带前缀。
+// 这组映射同时由 scripts/portable/nginx-map.mjs 写进 Nginx 精确匹配，改这里时两处一起改。
+const LEGACY_POLICY_PAGES = { agreement: 'user-agreement', privacy: 'privacy-policy' };
+const LEGACY_POLICY_FILE_LOCALES = {
+  zh: 'zh',
+  'zh-TW': 'zh-Hant',
+  en: DEFAULT_LOCALE,
+  'ja-JP': 'ja',
+  'ko-KR': 'ko',
+  'de-DE': 'de',
+};
+
+function legacyPoliciesRedirects() {
+  const rules = [];
+  for (const [fileLocale, locale] of Object.entries(LEGACY_POLICY_FILE_LOCALES)) {
+    const base = locale === DEFAULT_LOCALE ? '' : `/${locale}`;
+    for (const [file, slug] of Object.entries(LEGACY_POLICY_PAGES)) {
+      rules.push({
+        source: `/policies/${file}_${fileLocale}.html`,
+        destination: `${base}/portable/policies/${slug}`,
+        permanent: true,
+      });
+    }
+  }
+  return rules;
+}
+
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
@@ -125,8 +154,8 @@ const config = {
     };
   },
   async redirects() {
-    // 顺序：VuePress 旧站规则在前（更具体），`/docs` 前缀规则在后
-    return [...legacySiteRedirects(), ...legacyDocsRedirects()];
+    // 顺序：VuePress 旧站规则在前（更具体），静态协议页次之，`/docs` 前缀规则在后
+    return [...legacySiteRedirects(), ...legacyPoliciesRedirects(), ...legacyDocsRedirects()];
   },
 };
 

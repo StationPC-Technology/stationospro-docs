@@ -490,6 +490,18 @@
     {"from":"/pocketcloud/video_tutorial/usb-mode","to":"/portable/video_tutorial/usb-mode","kind":"page","source":"docs/pocketcloud/video_tutorial/usb-mode/README.md"},
     {"from":"/pocketcloud/video_tutorial/usb-mode.html","to":"/portable/video_tutorial/usb-mode","kind":"page","source":"docs/pocketcloud/video_tutorial/usb-mode/README.md"},
     {"from":"/pocketcloud/video_tutorial/usb-mode/","to":"/portable/video_tutorial/usb-mode","kind":"page","source":"docs/pocketcloud/video_tutorial/usb-mode/README.md"},
-    {"from":"/pocketcloud/video_tutorial/usb-mode/index.html","to":"/portable/video_tutorial/usb-mode","kind":"page","source":"docs/pocketcloud/video_tutorial/usb-mode/README.md"}
+    {"from":"/pocketcloud/video_tutorial/usb-mode/index.html","to":"/portable/video_tutorial/usb-mode","kind":"page","source":"docs/pocketcloud/video_tutorial/usb-mode/README.md"},
+    {"from":"/policies/agreement_de-DE.html","to":"/de/portable/policies/user-agreement","kind":"static","source":"docs/.vuepress/public/policies/agreement_de-DE.html"},
+    {"from":"/policies/agreement_en.html","to":"/portable/policies/user-agreement","kind":"static","source":"docs/.vuepress/public/policies/agreement_en.html"},
+    {"from":"/policies/agreement_ja-JP.html","to":"/ja/portable/policies/user-agreement","kind":"static","source":"docs/.vuepress/public/policies/agreement_ja-JP.html"},
+    {"from":"/policies/agreement_ko-KR.html","to":"/ko/portable/policies/user-agreement","kind":"static","source":"docs/.vuepress/public/policies/agreement_ko-KR.html"},
+    {"from":"/policies/agreement_zh-TW.html","to":"/zh-Hant/portable/policies/user-agreement","kind":"static","source":"docs/.vuepress/public/policies/agreement_zh-TW.html"},
+    {"from":"/policies/agreement_zh.html","to":"/zh/portable/policies/user-agreement","kind":"static","source":"docs/.vuepress/public/policies/agreement_zh.html"},
+    {"from":"/policies/privacy_de-DE.html","to":"/de/portable/policies/privacy-policy","kind":"static","source":"docs/.vuepress/public/policies/privacy_de-DE.html"},
+    {"from":"/policies/privacy_en.html","to":"/portable/policies/privacy-policy","kind":"static","source":"docs/.vuepress/public/policies/privacy_en.html"},
+    {"from":"/policies/privacy_ja-JP.html","to":"/ja/portable/policies/privacy-policy","kind":"static","source":"docs/.vuepress/public/policies/privacy_ja-JP.html"},
+    {"from":"/policies/privacy_ko-KR.html","to":"/ko/portable/policies/privacy-policy","kind":"static","source":"docs/.vuepress/public/policies/privacy_ko-KR.html"},
+    {"from":"/policies/privacy_zh-TW.html","to":"/zh-Hant/portable/policies/privacy-policy","kind":"static","source":"docs/.vuepress/public/policies/privacy_zh-TW.html"},
+    {"from":"/policies/privacy_zh.html","to":"/zh/portable/policies/privacy-policy","kind":"static","source":"docs/.vuepress/public/policies/privacy_zh.html"}
   ]
 }

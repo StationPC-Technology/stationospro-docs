@@ -19,6 +19,7 @@
     "changelog",
     "!backup-center",
     "!syncthing",
+    "!policies",
     "contact"
   ]
 }
