@@ -42,6 +42,13 @@
 
 自动部署沿用手动部署的项目名 `stationpc-help-preview` 和服务名 `docs`。如果服务器上已有这个项目的手动实例，第一次作业会直接更新该实例。
 
+预览容器通过健康检查后，流水线会按 Compose 项目标签清理本项目无标签且未被容器引用的旧镜像。手动部署后也可以查询和清理同一范围：
+
+```bash
+docker image ls --filter dangling=true --filter label=com.docker.compose.project=stationpc-help-preview
+docker image prune --filter label=com.docker.compose.project=stationpc-help-preview
+```
+
 ```bash
 docker compose -p stationpc-help-preview -f compose.preview.yaml ps
 curl --noproxy '*' -fsS -o /dev/null -w '%{http_code}\n' \
