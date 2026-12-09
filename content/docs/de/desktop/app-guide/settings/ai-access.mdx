@@ -1,5 +1,5 @@
 ---
-sourceHash: 492757819623
+sourceHash: 2d22039a3fbd
 title: KI-Zugriffsberechtigung
 description: StationOS CLI oder KI-Clients den Zugriff auf Ihre NAS autorisieren und gewährte Zugriffsrechte verwalten, anpassen oder widerrufen
 ---
@@ -32,6 +32,8 @@ StationOS CLI ist das Befehlszeilenprogramm zum Verbinden mit der NAS; Skills si
 Klappen Sie **Weitere Methoden** auf, um das GitHub-Repository mit Installationshinweisen zu öffnen oder das Installationspaket herunterzuladen.
 
 ![Weitere Installationsmethoden](/images/de/app-guide/settings-img/ai-access-guide-other.png)
+
+![Der KI-Client hat den Skill installiert und fragt nach der NAS-Adresse](/images/de/app-guide/settings-img/ai-access-agent-install.png)
 
 ### Methode 2: Befehlszeile
 
@@ -73,7 +75,36 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 Wenn der Computer npm nicht erreichen kann, klicken Sie im Dialog unter **Weitere Methoden** auf **Herunterladen**, um `stationos-skill.zip` herunterzuladen, und geben Sie das Paket Ihrem KI-Client zur Installation. Nach einem CLI-Update laden Sie das Paket erneut herunter und geben es wieder weiter.
 
+### Installationsort des Skills je KI-Client
+
+| KI-Client | Speicherort des Skills | Automatisch erkannt |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | Ja |
+| Codex | `~/.agents/skills/` | Ja |
+| Cursor | `~/.cursor/skills/` | Ja |
+| WorkBuddy | `~/.workbuddy/skills/` | Ja |
+
+`setup` installiert den Skill in die oben aufgeführten, auf diesem Computer installierten Clients. Um nur einen Client zu versorgen, fügen Sie `--client` hinzu, z. B. `--client claude`. Für einen nicht aufgeführten Client installieren Sie den Skill mit dem folgenden Befehl manuell in dessen Skills-Verzeichnis:
+
+```bash
+stationos-cli skills install --dir <Skills-Verzeichnis>
+```
+
 ## Autorisierungsablauf
+
+Es gibt zwei Wege: Lassen Sie den KI-Client starten (empfohlen) oder starten Sie selbst im Terminal. Die Schritte im Browser sind bei beiden gleich; siehe den letzten Teil dieses Abschnitts.
+
+### Methode 1: Den KI-Client starten lassen (empfohlen)
+
+1. Nennen Sie dem KI-Client Ihre NAS-Adresse, zum Beispiel `https://192.168.1.100:9501`. Bei HTTPS-Zugriff über eine IP-Adresse überspringt der Client die Zertifikatsprüfung automatisch; Sie müssen sich danach nicht mehr um das Zertifikat kümmern.
+
+![Dem KI-Client die NAS-Adresse nennen](/images/de/app-guide/settings-img/ai-access-agent-address.png)
+
+2. Der Client zeigt den Autorisierungslink und öffnet ein Terminal, das auf den Code wartet. Nachdem Sie wie unter „Im Browser autorisieren“ beschrieben autorisiert haben, fügen Sie den einmaligen Autorisierungscode von der Seite im Terminal hinter `Authorization code:` ein und drücken Sie die Eingabetaste. Kehren Sie dann zur Unterhaltung zurück und teilen Sie dem Client mit, dass der Code eingefügt wurde. Der Client kann den Code nicht für Sie eingeben.
+
+3. Der Client prüft die Verbindung und teilt Ihnen mit, welche Module tatsächlich autorisiert wurden und wie viele Werkzeuge verfügbar sind.
+
+### Methode 2: Manuell im Terminal autorisieren
 
 1. Führen Sie den folgenden Befehl in einem Terminal aus und ersetzen Sie die Adresse durch die Zugriffsadresse Ihrer NAS. Bei HTTPS-Zugriff über die IP hängen Sie `--tls-insecure` an; spätere Befehle brauchen es nicht mehr.
 
@@ -81,19 +112,27 @@ Wenn der Computer npm nicht erreichen kann, klicken Sie im Dialog unter **Weiter
    stationos-cli setup --server https://192.168.1.100:9501 --tls-insecure
    ```
 
-   Bei „Den KI-Client installieren lassen“ müssen Sie den Befehl nicht selbst ausführen; nennen Sie dem Client einfach die Zugriffsadresse der NAS.
 
-2. Im Terminal wird ein Autorisierungslink angezeigt, und es wird versucht, ihn im Browser zu öffnen. Hat der Computer, auf dem der Befehl läuft, keinen Browser (zum Beispiel bei einer SSH-Verbindung), kopieren Sie den Link und öffnen Sie ihn auf einem Smartphone oder einem anderen Gerät, das die NAS erreichen kann.
+2. Im Terminal wird ein Autorisierungslink angezeigt, und es wird versucht, ihn im Browser zu öffnen. Hat der Computer, auf dem der Befehl läuft, keinen Browser (zum Beispiel bei einer SSH-Verbindung), kopieren Sie den Link und öffnen Sie ihn auf einem Smartphone oder einem anderen Gerät, das die NAS erreichen kann. Nachdem Sie wie unter „Im Browser autorisieren“ beschrieben autorisiert haben, fügen Sie den Code wieder im Terminal ein.
+3. Im Terminal erscheinen die Verbindungsinformationen; die Autorisierung ist abgeschlossen. Mit dem folgenden Befehl können Sie sich jederzeit die aktuelle Verbindung und den autorisierten Umfang anzeigen lassen:
 
-3. Melden Sie sich im Browser mit Ihrem NAS-Konto an.
+   ```bash
+   stationos-cli auth status
+   ```
+
+### Im Browser autorisieren
+
+1. Melden Sie sich im Browser mit Ihrem NAS-Konto an.
 
    ![Geräteanmeldung](/images/de/app-guide/settings-img/ai-access-login.jpg)
 
-4. Prüfen Sie, ob die Seite Ihr Gerät und Ihr Konto anzeigt, und klicken Sie auf **Zulassen**. Um mit einem anderen Konto zu autorisieren, klicken Sie auf **Anderes Konto verwenden**.
+
+2. Prüfen Sie, ob die Seite Ihr Gerät und Ihr Konto anzeigt, und klicken Sie auf **Zulassen**. Um mit einem anderen Konto zu autorisieren, klicken Sie auf **Anderes Konto verwenden**.
 
    ![Zustimmung zur Autorisierung](/images/de/app-guide/settings-img/ai-access-consent.jpg)
 
-5. Legen Sie unter **Zugriffseinstellungen** fest, was der Client nutzen darf, und klicken Sie auf **Bestätigen**:
+
+3. Legen Sie unter **Zugriffseinstellungen** fest, was der Client nutzen darf, und klicken Sie auf **Bestätigen**:
 
    - Wählen Sie die Module, die der Client nutzen darf. Häufig verwendete Funktionen eines Moduls sind standardmäßig ausgewählt; Funktionen mit der Markierung **Sensibel** sind es nicht.
    - Klicken Sie auf das Einstellungssymbol neben einem Modul, um dessen Funktionen einzeln anzupassen.
@@ -103,15 +142,11 @@ Wenn der Computer npm nicht erreichen kann, klicken Sie im Dialog unter **Weiter
 
    ![Feineinstellungen](/images/de/app-guide/settings-img/ai-access-fine-settings.jpg)
 
-6. Die Seite erzeugt einen einmaligen Autorisierungscode. Klicken Sie auf **Autorisierungscode kopieren** und fügen Sie ihn innerhalb von 5 Minuten im Terminal ein. Der Code kann nur einmal verwendet werden.
+
+4. Die Seite erzeugt einen einmaligen Autorisierungscode. Klicken Sie auf **Autorisierungscode kopieren** und fügen Sie ihn innerhalb von 5 Minuten im Terminal ein. Der Code kann nur einmal verwendet werden.
 
    ![Autorisierungscode](/images/de/app-guide/settings-img/ai-access-code.jpg)
 
-7. Im Terminal erscheinen die Verbindungsinformationen; die Autorisierung ist abgeschlossen. Mit dem folgenden Befehl können Sie sich jederzeit die aktuelle Verbindung und den autorisierten Umfang anzeigen lassen:
-
-   ```bash
-   stationos-cli auth status
-   ```
 
 <Callout title="Wenn der Autorisierungscode abgelaufen ist" type="info">
   Der Autorisierungscode ist 5 Minuten gültig. Ist er abgelaufen, führen Sie `stationos-cli setup` oder `stationos-cli auth login` erneut aus, um einen neuen Code zu erhalten.
@@ -142,6 +177,14 @@ Auch nach der Autorisierung benötigt der KI-Client Ihre Bestätigung, bevor er 
 
 - **Destruktive Vorgänge wie das Löschen von Dateien**: Der KI-Client beschreibt zuerst den Vorgang und sein Ziel und fährt erst nach Ihrer Zustimmung fort.
 - **Vorgänge der Speicherverwaltung und das Löschen von Teamordnern**: zum Beispiel das Erstellen eines Speicherpools oder das Anpassen von RAID. Der KI-Client fragt Sie nach dem Passwort des NAS-Kontos, und das Gerät führt den Vorgang erst nach erfolgreicher Prüfung aus. Nach einem falschen Passwort können Sie es erneut versuchen; zu viele Fehlversuche führen zu einer vorübergehenden Sperrung.
+
+## Was nach der Verbindung möglich ist
+
+Nach der Autorisierung nennen Sie einfach, was Sie tun möchten. Beispiel: Status der Speicherbereiche anzeigen.
+
+> Zeig mir den Status der Speicherbereiche
+
+![Status der Speicherbereiche](/images/de/app-guide/settings-img/ai-access-agent-demo.png)
 
 ## Häufige Fragen
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: 492757819623
+sourceHash: 2d22039a3fbd
 title: AI Access Authorization
 description: Authorize StationOS CLI or AI clients to access your NAS, and manage, adjust, or revoke the access you have granted
 ---
@@ -32,6 +32,8 @@ StationOS CLI is the command-line tool for connecting to the NAS. Skills are the
 Expand **Other methods** to open the GitHub repository for installation guides, or to download the installer package.
 
 ![Other install methods](/images/en/app-guide/settings-img/ai-access-guide-other.png)
+
+![The AI client has installed the Skill and asks for the NAS address](/images/en/app-guide/settings-img/ai-access-agent-install.png)
 
 ### Method 2: command line
 
@@ -73,7 +75,36 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 If the computer cannot reach npm, click **Download** under **Other methods** in the dialog to download `stationos-skill.zip`, then send the package to your AI client to install. After the CLI is updated, download and send the package again.
 
+### Where the Skill is installed for each AI client
+
+| AI client | Skill location | Detected automatically |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | Yes |
+| Codex | `~/.agents/skills/` | Yes |
+| Cursor | `~/.cursor/skills/` | Yes |
+| WorkBuddy | `~/.workbuddy/skills/` | Yes |
+
+`setup` installs the Skill into the clients listed above that are installed on this computer. To install for one client only, add `--client`, for example `--client claude`. For a client not listed, install the Skill manually into its Skills directory:
+
+```bash
+stationos-cli skills install --dir <Skills directory>
+```
+
 ## Authorization flow
+
+There are two ways to start it: let the AI client do it (recommended), or run it yourself in a terminal. The steps in the browser are the same for both; see the last part of this section.
+
+### Method 1: let the AI client start it (recommended)
+
+1. Tell the AI client your NAS address, for example `https://192.168.1.100:9501`. When the NAS is reached by IP over HTTPS, the client skips certificate verification automatically, so you don't need to deal with certificates again.
+
+![Tell the AI client the NAS address](/images/en/app-guide/settings-img/ai-access-agent-address.png)
+
+2. The client gives you the authorization link and opens a terminal to wait for the code. After authorizing as described in Authorize in the browser, paste the one-time authorization code shown on the page after `Authorization code:` in the terminal and press Enter, then return to the conversation and tell the client it has been pasted. The client cannot enter the code for you.
+
+3. The client checks the connection and tells you which modules were granted and how many tools are available.
+
+### Method 2: authorize manually in a terminal
 
 1. Run the following command in a terminal, replacing the address with your NAS access address. When the device is accessed over HTTPS by IP, add `--tls-insecure`; later commands do not need it.
 
@@ -81,19 +112,27 @@ If the computer cannot reach npm, click **Download** under **Other methods** in 
    stationos-cli setup --server https://192.168.1.100:9501 --tls-insecure
    ```
 
-   With "let the AI client install" you do not need to run the command yourself. Just tell the client the NAS access address.
 
-2. The terminal shows an authorization link and tries to open it in a browser. If the computer running the command has no browser (for example over SSH), copy the link to a phone or another device that can reach the NAS.
+2. The terminal shows an authorization link and tries to open it in a browser. If the computer running the command has no browser (for example over SSH), copy the link to a phone or another device that can reach the NAS. After authorizing as described in Authorize in the browser, paste the code back into the terminal.
+3. The terminal shows the connection information and the authorization is complete. Run the following command at any time to view the current connection and the authorized scope:
 
-3. Sign in to your NAS account in the browser.
+   ```bash
+   stationos-cli auth status
+   ```
+
+### Authorize in the browser
+
+1. Sign in to your NAS account in the browser.
 
    ![Device login](/images/en/app-guide/settings-img/ai-access-login.jpg)
 
-4. Check that the page shows your device and account, then click **Approve**. To authorize with a different account, click **Use another account**.
+
+2. Check that the page shows your device and account, then click **Approve**. To authorize with a different account, click **Use another account**.
 
    ![Authorization consent](/images/en/app-guide/settings-img/ai-access-consent.jpg)
 
-5. In **Access Settings**, set what the client may use, then click **Confirm**:
+
+3. In **Access Settings**, set what the client may use, then click **Confirm**:
 
    - Select the modules the client may use. Common capabilities under a module are selected by default; capabilities marked **Sensitive** are not selected by default.
    - Click the settings icon next to a module to adjust its capabilities one by one.
@@ -103,15 +142,11 @@ If the computer cannot reach npm, click **Download** under **Other methods** in 
 
    ![Fine settings](/images/en/app-guide/settings-img/ai-access-fine-settings.jpg)
 
-6. The page generates a one-time authorization code. Click **Copy authorization code** and paste it back into the terminal within 5 minutes. The code can be used only once.
+
+4. The page generates a one-time authorization code. Click **Copy authorization code** and paste it back into the terminal within 5 minutes. The code can be used only once.
 
    ![Authorization code](/images/en/app-guide/settings-img/ai-access-code.jpg)
 
-7. The terminal shows the connection information and the authorization is complete. Run the following command at any time to view the current connection and the authorized scope:
-
-   ```bash
-   stationos-cli auth status
-   ```
 
 <Callout title="If the authorization code expires" type="info">
   The authorization code is valid for 5 minutes. If it expires, run `stationos-cli setup` or `stationos-cli auth login` again to get a new one.
@@ -142,6 +177,14 @@ After authorization, the AI client still needs your confirmation before it perfo
 
 - **Destructive operations such as deleting files**: the AI client first explains the operation and its target, and continues only after you agree.
 - **Storage management operations and deleting team folders**: for example creating a storage pool or adjusting RAID. The AI client asks you for the NAS account password, and the device performs the operation only after the password is verified. You can retry after a wrong password; too many failures cause a temporary lockout.
+
+## What you can do after connecting
+
+After authorization, just say what you want in the conversation. For example, check the status of the storage spaces:
+
+> Show me the status of the storage spaces
+
+![Storage space status](/images/en/app-guide/settings-img/ai-access-agent-demo.png)
 
 ## FAQ
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: 492757819623
+sourceHash: 2d22039a3fbd
 title: Autorisation d'accès IA
 description: Autoriser StationOS CLI ou un client IA à accéder à votre NAS, et gérer, ajuster ou révoquer les accès accordés
 ---
@@ -32,6 +32,8 @@ StationOS CLI est l'outil en ligne de commande qui permet de se connecter au NAS
 Dépliez **Autres méthodes** pour ouvrir le dépôt GitHub et consulter les instructions d'installation, ou pour télécharger le paquet d'installation.
 
 ![Autres méthodes d'installation](/images/fr/app-guide/settings-img/ai-access-guide-other.png)
+
+![Le client IA a installé le Skill et demande l'adresse du NAS](/images/fr/app-guide/settings-img/ai-access-agent-install.png)
 
 ### Méthode 2 : ligne de commande
 
@@ -73,7 +75,36 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 Si l'ordinateur ne peut pas accéder à npm, cliquez sur **Télécharger** sous **Autres méthodes** dans la boîte de dialogue pour télécharger `stationos-skill.zip`, puis envoyez le paquet à votre client IA pour installation. Après une mise à jour du CLI, téléchargez à nouveau le paquet et renvoyez-le.
 
+### Emplacement d'installation du Skill pour chaque client IA
+
+| Client IA | Emplacement du Skill | Détection automatique |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | Oui |
+| Codex | `~/.agents/skills/` | Oui |
+| Cursor | `~/.cursor/skills/` | Oui |
+| WorkBuddy | `~/.workbuddy/skills/` | Oui |
+
+`setup` installe le Skill dans les clients listés ci-dessus qui sont installés sur cet ordinateur. Pour n'installer que pour un seul client, ajoutez `--client`, par exemple `--client claude`. Pour un client absent de la liste, installez le Skill manuellement dans son répertoire de Skills avec la commande suivante :
+
+```bash
+stationos-cli skills install --dir <répertoire des Skills>
+```
+
 ## Procédure d'autorisation
+
+Il y a deux façons de lancer l'autorisation : laisser le client IA le faire (recommandé) ou la lancer vous-même dans un terminal. Les étapes dans le navigateur sont les mêmes pour les deux ; voir la dernière partie de cette section.
+
+### Méthode 1 : laisser le client IA lancer l'autorisation (recommandé)
+
+1. Donnez au client IA l'adresse d'accès de votre NAS, par exemple `https://192.168.1.100:9501`. Lorsque le NAS est accessible par IP en HTTPS, le client ignore automatiquement la vérification du certificat ; vous n'avez plus à vous en occuper ensuite.
+
+![Donner l'adresse du NAS au client IA](/images/fr/app-guide/settings-img/ai-access-agent-address.png)
+
+2. Le client fournit le lien d'autorisation et ouvre un terminal qui attend le code. Après avoir autorisé comme décrit dans « Autoriser dans le navigateur », collez le code d'autorisation à usage unique affiché par la page après `Authorization code:` dans le terminal et appuyez sur Entrée, puis revenez dans la conversation pour indiquer au client que le code a été collé. Le client ne peut pas saisir le code à votre place.
+
+3. Le client vérifie la connexion et vous indique les modules réellement autorisés et le nombre d'outils disponibles.
+
+### Méthode 2 : autoriser manuellement dans un terminal
 
 1. Exécutez la commande suivante dans un terminal, en remplaçant l'adresse par l'adresse d'accès à votre NAS. En cas d'accès HTTPS par IP, ajoutez `--tls-insecure` ; les commandes suivantes n'en auront plus besoin.
 
@@ -81,19 +112,27 @@ Si l'ordinateur ne peut pas accéder à npm, cliquez sur **Télécharger** sous 
    stationos-cli setup --server https://192.168.1.100:9501 --tls-insecure
    ```
 
-   Si vous avez choisi de « laisser le client IA installer », vous n'avez pas besoin d'exécuter la commande vous-même ; indiquez simplement l'adresse d'accès au NAS au client.
 
-2. Le terminal affiche un lien d'autorisation et tente de l'ouvrir dans un navigateur. Si l'ordinateur qui exécute la commande n'a pas de navigateur (par exemple via SSH), copiez le lien et ouvrez-le sur un téléphone ou un autre appareil pouvant accéder au NAS.
+2. Le terminal affiche un lien d'autorisation et tente de l'ouvrir dans un navigateur. Si l'ordinateur qui exécute la commande n'a pas de navigateur (par exemple via SSH), copiez le lien et ouvrez-le sur un téléphone ou un autre appareil pouvant accéder au NAS. Après avoir autorisé comme décrit dans « Autoriser dans le navigateur », collez le code dans le terminal.
+3. Le terminal affiche les informations de connexion : l'autorisation est terminée. Vous pouvez consulter à tout moment la connexion actuelle et l'étendue autorisée avec la commande suivante :
 
-3. Connectez-vous à votre compte NAS dans le navigateur.
+   ```bash
+   stationos-cli auth status
+   ```
+
+### Autoriser dans le navigateur
+
+1. Connectez-vous à votre compte NAS dans le navigateur.
 
    ![Connexion à l'appareil](/images/fr/app-guide/settings-img/ai-access-login.jpg)
 
-4. Vérifiez que la page affiche bien votre appareil et votre compte, puis cliquez sur **Autoriser**. Pour autoriser avec un autre compte, cliquez sur **Utiliser un autre compte**.
+
+2. Vérifiez que la page affiche bien votre appareil et votre compte, puis cliquez sur **Autoriser**. Pour autoriser avec un autre compte, cliquez sur **Utiliser un autre compte**.
 
    ![Confirmation de l'autorisation](/images/fr/app-guide/settings-img/ai-access-consent.jpg)
 
-5. Dans **Paramètres d'accès**, définissez ce que le client peut utiliser, puis cliquez sur **Confirmer** :
+
+3. Dans **Paramètres d'accès**, définissez ce que le client peut utiliser, puis cliquez sur **Confirmer** :
 
    - Cochez les modules que le client peut utiliser. Les fonctionnalités courantes d'un module sont cochées par défaut ; celles marquées **Sensible** ne le sont pas.
    - Cliquez sur l'icône de réglage à droite d'un module pour ajuster ses fonctionnalités une par une.
@@ -103,15 +142,11 @@ Si l'ordinateur ne peut pas accéder à npm, cliquez sur **Télécharger** sous 
 
    ![Réglages fins](/images/fr/app-guide/settings-img/ai-access-fine-settings.jpg)
 
-6. La page génère un code d'autorisation à usage unique. Cliquez sur **Copier le code d'autorisation**, puis collez-le dans le terminal dans les 5 minutes. Le code ne peut être utilisé qu'une fois.
+
+4. La page génère un code d'autorisation à usage unique. Cliquez sur **Copier le code d'autorisation**, puis collez-le dans le terminal dans les 5 minutes. Le code ne peut être utilisé qu'une fois.
 
    ![Code d'autorisation](/images/fr/app-guide/settings-img/ai-access-code.jpg)
 
-7. Le terminal affiche les informations de connexion : l'autorisation est terminée. Vous pouvez consulter à tout moment la connexion actuelle et l'étendue autorisée avec la commande suivante :
-
-   ```bash
-   stationos-cli auth status
-   ```
 
 <Callout title="Si le code d'autorisation a expiré" type="info">
   Le code d'autorisation est valable 5 minutes. S'il expire, relancez `stationos-cli setup` ou `stationos-cli auth login` pour obtenir un nouveau code.
@@ -142,6 +177,14 @@ Après l'autorisation, le client IA a toujours besoin de votre confirmation avan
 
 - **Opérations destructrices telles que la suppression de fichiers** : le client IA explique d'abord l'opération et sa cible, et ne continue qu'après votre accord.
 - **Opérations de gestion du stockage et suppression de dossiers d'équipe** : par exemple la création d'un pool de stockage ou l'ajustement d'un RAID. Le client IA vous demande le mot de passe du compte NAS, et l'appareil n'exécute l'opération qu'après validation du mot de passe. Vous pouvez réessayer après une erreur ; trop d'échecs entraînent un verrouillage temporaire.
+
+## Ce que vous pouvez faire une fois connecté
+
+Une fois l'autorisation terminée, dites simplement dans la conversation ce que vous souhaitez. Par exemple, consulter l'état des espaces de stockage :
+
+> Affiche l'état des espaces de stockage
+
+![État des espaces de stockage](/images/fr/app-guide/settings-img/ai-access-agent-demo.png)
 
 ## FAQ
 

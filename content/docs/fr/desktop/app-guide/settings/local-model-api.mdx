@@ -1,5 +1,5 @@
 ---
-sourceHash: 9fd67ae89426
+sourceHash: f7e274d59c1d
 title: API du modèle local
 description: Appeler le grand modèle local de votre NAS depuis des clients tiers et des scripts via des API compatibles OpenAI et Anthropic
 ---
@@ -61,12 +61,12 @@ La réponse renvoie le modèle actuellement activé. `context_length` et `max_mo
   "object": "list",
   "data": [
     {
-      "id": "Qwen3.5-0.8B",
+      "id": "Qwen3.5-4B",
       "object": "model",
       "owned_by": "stationpc",
       "created": 0,
-      "context_length": 4096,
-      "max_model_len": 4096
+      "context_length": 16384,
+      "max_model_len": 16384
     }
   ]
 }
@@ -77,7 +77,7 @@ curl -k https://192.168.1.100:9501/v1/chat/completions \
   -H "Authorization: Bearer sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "Qwen3.5-0.8B",
+    "model": "Qwen3.5-4B",
     "messages": [{"role": "user", "content": "Présentez-vous en une phrase."}]
   }'
 ```
@@ -104,7 +104,7 @@ client = OpenAI(
     api_key="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
 )
 response = client.chat.completions.create(
-    model="Qwen3.5-0.8B",
+    model="Qwen3.5-4B",
     messages=[{"role": "user", "content": "Présentez-vous en une phrase."}],
 )
 print(response.choices[0].message.content)

@@ -1,5 +1,5 @@
 ---
-sourceHash: 02e19daedd53
+sourceHash: 033aab6e4652
 title: Station AI
 description: Anleitung zur Verwendung des KI-Assistenten Station AI
 ---
@@ -55,3 +55,10 @@ Mit der Wissensdatenbank können Sie Dokumente auf das NAS importieren; die KI e
   - Bei großen oder zahlreichen Dateien kann die Indexerstellung einige Zeit dauern. Bitte haben Sie etwas Geduld.
   - Modelle können unter „Systemeinstellungen → KI-Modelle“ angezeigt und verwaltet werden. Die lokale Inferenz beansprucht NPU-/CPU-Ressourcen; verarbeiten Sie große Dokumentmengen daher möglichst in Leerlaufzeiten.
 </Callout>
+
+## NAS mit KI-Clients von Drittanbietern nutzen
+
+Neben dem integrierten Station AI können Sie auch die KI-Clients, die Sie bereits verwenden (z. B. Claude Code, Codex und Cursor), mit der NAS verbinden und sie im Rahmen der von Ihnen erteilten Autorisierung mit Dateien, Backups, Docker und mehr arbeiten lassen. Das lokale Modell auf der NAS lässt sich zusätzlich per API von Clients und Skripten von Drittanbietern nutzen.
+
+- KI-Clients den Zugriff auf die NAS autorisieren: [KI-Zugriffsberechtigung](./settings/ai-access)
+- Das lokale Modell aus Skripten und Clients von Drittanbietern aufrufen: [Lokale Modell-API](./settings/local-model-api)

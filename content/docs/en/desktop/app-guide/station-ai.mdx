@@ -1,5 +1,5 @@
 ---
-sourceHash: 02e19daedd53
+sourceHash: 033aab6e4652
 title: Station AI
 description: Station AI assistant user guide
 ---
@@ -55,3 +55,10 @@ Knowledge bases let you import documents into the NAS, index them, and get preci
   - Indexing large or numerous files takes time. Please be patient.
   - Models can be viewed and managed under "Settings → AI Models". Local inference consumes NPU/CPU resources, so process large batches when the device is idle.
 </Callout>
+
+## Using the NAS from third-party AI clients
+
+Besides the built-in Station AI, you can also connect the AI clients you already use (such as Claude Code, Codex and Cursor) to the NAS and let them work with files, backups, Docker and more within the scope you authorize. The local model on the NAS can also be used by third-party clients and scripts through an API.
+
+- Authorize AI clients to access the NAS: [AI Access Authorization](./settings/ai-access)
+- Call the local model from scripts and third-party clients: [Local Model API](./settings/local-model-api)

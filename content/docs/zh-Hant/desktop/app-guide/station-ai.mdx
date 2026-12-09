@@ -1,5 +1,5 @@
 ---
-sourceHash: 02e19daedd53
+sourceHash: 033aab6e4652
 title: Station AI
 description: Station AI 智慧助理使用指南
 ---
@@ -55,3 +55,10 @@ Station AI 視窗左側為導覽區，包含：
   - 知識庫檔案較大或數量較多時，索引建立可能需要一段時間，請耐心等待。
   - 模型可在「系統設定 → AI 模型」中檢視與管理；本機推論會佔用 NPU/CPU 資源，建議在閒置時段處理大批量文件。
 </Callout>
+
+## 在第三方 AI 用戶端中使用 NAS
+
+除了內建的 Station AI，也可以把你常用的 AI 用戶端（如 Claude Code、Codex、Cursor）連接到 NAS，讓它們按你授權的範圍操作檔案、備份、Docker 等；NAS 上的本機模型還可以透過 API 提供給第三方用戶端和指令碼使用。
+
+- 授權 AI 用戶端存取 NAS：[AI 存取授權](./settings/ai-access)
+- 在指令碼和第三方用戶端中呼叫本機模型：[本機模型 API](./settings/local-model-api)

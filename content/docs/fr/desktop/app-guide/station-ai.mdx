@@ -1,5 +1,5 @@
 ---
-sourceHash: 02e19daedd53
+sourceHash: 033aab6e4652
 title: Station AI
 description: Guide d'utilisation de l'assistant intelligent Station AI
 ---
@@ -55,3 +55,10 @@ La fonction de base de connaissances vous permet d'importer des documents sur le
   - Si les fichiers de la base de connaissances sont volumineux ou nombreux, la création de l'index peut prendre un certain temps ; veuillez patienter.
   - Le modèle peut être consulté et géré dans « Paramètres système → Modèles IA » ; l'inférence locale consomme des ressources NPU/CPU, il est donc recommandé de traiter les lots de documents importants pendant les périodes d'inactivité.
 </Callout>
+
+## Utiliser le NAS depuis des clients IA tiers
+
+Outre le Station AI intégré, vous pouvez aussi connecter à le NAS les clients IA que vous utilisez déjà (tels que Claude Code, Codex et Cursor) et leur faire manipuler fichiers, sauvegardes, Docker et plus, dans le périmètre que vous autorisez. Le modèle local du NAS peut également être utilisé par des clients tiers et des scripts via une API.
+
+- Autoriser les clients IA à accéder au NAS : [Autorisation d'accès IA](./settings/ai-access)
+- Appeler le modèle local depuis des scripts et des clients tiers : [API du modèle local](./settings/local-model-api)

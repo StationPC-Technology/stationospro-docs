@@ -1,5 +1,5 @@
 ---
-sourceHash: 492757819623
+sourceHash: 2d22039a3fbd
 title: AI 存取授權
 description: 授權 StationOS CLI 或 AI 用戶端存取 NAS，並管理、調整或撤銷已授予的存取權限
 ---
@@ -32,6 +32,8 @@ StationOS CLI 是連接 NAS 的命令列工具；Skills 是教導 AI 用戶端�
 展開 **其他安裝方式**，可以開啟 GitHub 儲存庫查看安裝說明，或下載安裝包。
 
 ![Other install methods](/images/zh-Hant/app-guide/settings-img/ai-access-guide-other.png)
+
+![AI 用戶端裝好 Skills 後詢問 NAS 位址](/images/zh-Hant/app-guide/settings-img/ai-access-agent-install.png)
 
 ### 方式二：命令列安裝
 
@@ -73,7 +75,36 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 電腦無法存取 npm 時，在彈窗的 **其他安裝方式** 中點擊 **下載**，取得 `stationos-skill.zip`，把它傳給 AI 用戶端安裝。CLI 更新後需要重新下載並再傳送一次。
 
+### 各 AI 用戶端的安裝位置
+
+| AI 用戶端 | Skills 位置 | 自動識別 |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | 是 |
+| Codex | `~/.agents/skills/` | 是 |
+| Cursor | `~/.cursor/skills/` | 是 |
+| WorkBuddy | `~/.workbuddy/skills/` | 是 |
+
+`setup` 會把 Skills 裝到本機已安裝的上述用戶端裡；只裝給其中一個時加 `--client`，例如 `--client claude`。表中沒有的用戶端，用下面的命令手動安裝到它的 Skills 目錄：
+
+```bash
+stationos-cli skills install --dir <Skills 目錄>
+```
+
 ## 授權流程
+
+有兩種做法：讓 AI 用戶端發起（推薦），或者在終端機裡手動發起。兩種方式在瀏覽器裡的授權操作相同，見本節最後一個小節。
+
+### 方式一：讓 AI 用戶端發起（推薦）
+
+1. 把 NAS 存取位址告訴 AI 用戶端，例如 `https://192.168.1.100:9501`。透過 IP 以 HTTPS 存取時，用戶端會自動略過憑證驗證，之後不用再處理憑證問題。
+
+![告訴 AI 用戶端 NAS 位址](/images/zh-Hant/app-guide/settings-img/ai-access-agent-address.png)
+
+2. 用戶端會給出授權連結，並開啟一個終端機等待授權碼。按「在瀏覽器中授權」完成授權後，把頁面給出的一次性授權碼貼到終端機的 `Authorization code:` 後面並按 Enter，再回到對話裡告訴用戶端「已貼上」。用戶端不能替你輸入授權碼。
+
+3. 用戶端會核對連線，並告訴你實際授權的模組和可用工具數量。
+
+### 方式二：在終端機裡手動授權
 
 1. 在終端機執行下面的命令，將地址換成你的 NAS 存取地址。透過 IP 以 HTTPS 存取時追加 `--tls-insecure`，之後的命令不用再加。
 
@@ -81,19 +112,27 @@ stationos-cli setup --server https://192.168.1.100:9501
    stationos-cli setup --server https://192.168.1.100:9501 --tls-insecure
    ```
 
-   選擇「讓 AI 用戶端安裝」時不用手動執行命令，把 NAS 存取地址告訴它即可。
 
-2. 終端機會顯示授權連結，並嘗試在瀏覽器中開啟。執行命令的電腦沒有瀏覽器時（例如透過 SSH 連線），把連結複製到手機或其他能存取 NAS 的裝置上開啟。
+2. 終端機會顯示授權連結，並嘗試在瀏覽器中開啟。執行命令的電腦沒有瀏覽器時（例如透過 SSH 連線），把連結複製到手機或其他能存取 NAS 的裝置上開啟。按「在瀏覽器中授權」完成授權後，把授權碼貼回終端機。
+3. 終端機顯示連線資訊，授權完成。隨時可以用下面的命令查看目前連線和已授權的範圍：
 
-3. 在瀏覽器中登入 NAS 帳號。
+   ```bash
+   stationos-cli auth status
+   ```
+
+### 在瀏覽器中授權
+
+1. 在瀏覽器中登入 NAS 帳號。
 
    ![Device login](/images/zh-Hant/app-guide/settings-img/ai-access-login.jpg)
 
-4. 確認頁面顯示的是你的裝置和帳號，點擊 **授權**。需要換一個帳號授權時，點擊 **使用其他帳號**。
+
+2. 確認頁面顯示的是你的裝置和帳號，點擊 **授權**。需要換一個帳號授權時，點擊 **使用其他帳號**。
 
    ![Authorization consent](/images/zh-Hant/app-guide/settings-img/ai-access-consent.jpg)
 
-5. 在 **訪問設定** 中設定用戶端可以使用的範圍，然後點擊 **確定**：
+
+3. 在 **訪問設定** 中設定用戶端可以使用的範圍，然後點擊 **確定**：
 
    - 勾選允許使用的模組。模組下的常用能力預設勾選，標記為 **敏感** 的能力預設不勾選。
    - 點擊模組右側的設定圖示，可以逐項調整該模組的能力。
@@ -103,15 +142,11 @@ stationos-cli setup --server https://192.168.1.100:9501
 
    ![Fine settings](/images/zh-Hant/app-guide/settings-img/ai-access-fine-settings.jpg)
 
-6. 頁面會產生一次性授權碼。點擊 **複製授權碼**，在 5 分鐘內回到終端機貼上。授權碼只能使用一次。
+
+4. 頁面會產生一次性授權碼。點擊 **複製授權碼**，在 5 分鐘內回到終端機貼上。授權碼只能使用一次。
 
    ![Authorization code](/images/zh-Hant/app-guide/settings-img/ai-access-code.jpg)
 
-7. 終端機顯示連線資訊，授權完成。隨時可以用下面的命令查看目前連線和已授權的範圍：
-
-   ```bash
-   stationos-cli auth status
-   ```
 
 <Callout title="授權碼過期了怎麼辦" type="info">
   授權碼 5 分鐘內有效，過期後重新執行 `stationos-cli setup` 或 `stationos-cli auth login`，取得新的授權碼。
@@ -142,6 +177,14 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 - **刪除檔案等破壞性操作**：AI 用戶端會先說明要執行的操作和目標，得到你的同意後才繼續。
 - **儲存空間管理類操作和刪除團隊資料夾**：例如建立儲存池、調整 RAID。AI 用戶端會向你索取 NAS 帳號密碼，密碼驗證通過後裝置才執行。密碼錯誤可以重試，失敗次數過多會被暫時鎖定。
+
+## 連線後能做到什麼
+
+授權完成後，在對話裡直接說要做的事。例如查看儲存空間的狀態：
+
+> 取得儲存空間的狀態
+
+![查看儲存空間的狀態](/images/zh-Hant/app-guide/settings-img/ai-access-agent-demo.png)
 
 ## 常見問題
 

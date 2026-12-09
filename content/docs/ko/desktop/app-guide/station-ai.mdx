@@ -1,5 +1,5 @@
 ---
-sourceHash: 02e19daedd53
+sourceHash: 033aab6e4652
 title: Station AI
 description: Station AI 스마트 어시스턴트 사용 가이드
 ---
@@ -55,3 +55,10 @@ Station AI 창 왼쪽은 탐색 영역으로 다음을 포함합니다:
   - 지식 베이스 파일이 크거나 수량이 많으면 인덱스 구축에 시간이 걸릴 수 있으니 기다려 주십시오.
   - 모델은 '시스템 설정 → AI 모델'에서 확인하고 관리할 수 있습니다. 로컬 추론은 NPU/CPU 리소스를 사용하므로 대량 문서는 유휴 시간대에 처리하는 것이 좋습니다.
 </Callout>
+
+## 서드파티 AI 클라이언트에서 NAS 사용
+
+내장 Station AI 외에 평소 사용하는 AI 클라이언트(Claude Code, Codex, Cursor 등)도 NAS에 연결하여 승인한 범위에서 파일, 백업, Docker 등을 조작하도록 할 수 있습니다. NAS의 로컬 모델은 API를 통해 서드파티 클라이언트와 스크립트에서도 사용할 수 있습니다.
+
+- AI 클라이언트의 NAS 접근 승인: [AI 접근 권한](./settings/ai-access)
+- 스크립트와 서드파티 클라이언트에서 로컬 모델 호출: [로컬 모델 API](./settings/local-model-api)

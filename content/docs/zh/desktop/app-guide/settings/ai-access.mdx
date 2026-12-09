@@ -32,6 +32,8 @@ StationOS CLI 是连接 NAS 的命令行工具；Skills 是教 AI 客户端如�
 
 ![Other install methods](/images/common/app-guide/settings-img/ai-access-guide-other.png)
 
+![AI 客户端装好 Skills 后询问 NAS 地址](/images/common/app-guide/settings-img/ai-access-agent-install.png)
+
 ### 方式二：命令行安装
 
 在电脑的终端中执行下面的命令，把地址换成你的 NAS 访问地址。`setup` 会安装 Skills、发起授权并检查连接，Claude Code、Codex、Cursor、WorkBuddy 会被自动识别。
@@ -72,7 +74,36 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 电脑无法访问 npm 时，在弹窗的 **其他安装方式** 中点击 **下载**，获取 `stationos-skill.zip`，把它发给 AI 客户端安装。CLI 更新后需要重新下载并发送一次。
 
+### 各 AI 客户端的安装位置
+
+| AI 客户端 | Skills 位置 | 自动识别 |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/` | 是 |
+| Codex | `~/.agents/skills/` | 是 |
+| Cursor | `~/.cursor/skills/` | 是 |
+| WorkBuddy | `~/.workbuddy/skills/` | 是 |
+
+`setup` 会把 Skills 装到本机已安装的上述客户端里；只装给其中一个时加 `--client`，例如 `--client claude`。表中没有的客户端，用下面的命令手动安装到它的 Skills 目录：
+
+```bash
+stationos-cli skills install --dir <Skills 目录>
+```
+
 ## 授权流程
+
+有两种做法：让 AI 客户端发起（推荐），或者在终端里手动发起。两种方式在浏览器里的授权操作相同，见本节最后一小节。
+
+### 方式一：让 AI 客户端发起（推荐）
+
+1. 把 NAS 访问地址告诉 AI 客户端，例如 `https://192.168.1.100:9501`。通过 IP 以 HTTPS 访问时，客户端会自动跳过证书校验，之后不用再处理证书问题。
+
+![告诉 AI 客户端 NAS 地址](/images/common/app-guide/settings-img/ai-access-agent-address.png)
+
+2. 客户端会给出授权链接，并打开一个终端等待授权码。按「在浏览器中授权」完成授权后，把页面给出的一次性授权码粘贴到终端的 `Authorization code:` 后面并回车，再回到对话里告诉客户端「已粘贴」。客户端不能替你输入授权码。
+
+3. 客户端会核对连接，并告诉你实际授权的模块和可用工具数量。
+
+### 方式二：在终端中手动授权
 
 1. 在终端运行下面的命令，把地址换成你的 NAS 访问地址。通过 IP 以 HTTPS 访问时追加 `--tls-insecure`，之后的命令不用再加。
 
@@ -80,19 +111,27 @@ stationos-cli setup --server https://192.168.1.100:9501
    stationos-cli setup --server https://192.168.1.100:9501 --tls-insecure
    ```
 
-   选择「让 AI 客户端安装」时不用手动执行命令，把 NAS 访问地址告诉它即可。
 
-2. 终端会显示授权链接，并尝试在浏览器中打开。运行命令的电脑没有浏览器时（例如通过 SSH 连接），把链接复制到手机或其他能访问 NAS 的设备上打开。
+2. 终端会显示授权链接，并尝试在浏览器中打开。运行命令的电脑没有浏览器时（例如通过 SSH 连接），把链接复制到手机或其他能访问 NAS 的设备上打开。按「在浏览器中授权」完成授权后，把授权码粘贴回终端。
+3. 终端显示连接信息，授权完成。随时可以用下面的命令查看当前连接和已授权的范围：
 
-3. 在浏览器中登录 NAS 账号。
+   ```bash
+   stationos-cli auth status
+   ```
+
+### 在浏览器中授权
+
+1. 在浏览器中登录 NAS 账号。
 
    ![Device login](/images/common/app-guide/settings-img/ai-access-login.jpg)
 
-4. 确认页面显示的是你的设备和账号，点击 **授权**。需要换一个账号授权时，点击 **使用其他账号**。
+
+2. 确认页面显示的是你的设备和账号，点击 **授权**。需要换一个账号授权时，点击 **使用其他账号**。
 
    ![Authorization consent](/images/common/app-guide/settings-img/ai-access-consent.jpg)
 
-5. 在 **访问设置** 中设置客户端可以使用的范围，然后点击 **确定**：
+
+3. 在 **访问设置** 中设置客户端可以使用的范围，然后点击 **确定**：
 
    - 勾选允许使用的模块。模块下的常用能力默认勾选，标记为 **敏感** 的能力默认不勾选。
    - 点击模块右侧的设置图标，可以逐项调整该模块的能力。
@@ -102,15 +141,11 @@ stationos-cli setup --server https://192.168.1.100:9501
 
    ![Fine settings](/images/common/app-guide/settings-img/ai-access-fine-settings.jpg)
 
-6. 页面会生成一次性授权码。点击 **复制授权码**，在 5 分钟内回到终端粘贴。授权码只能使用一次。
+
+4. 页面会生成一次性授权码。点击 **复制授权码**，在 5 分钟内回到终端粘贴。授权码只能使用一次。
 
    ![Authorization code](/images/common/app-guide/settings-img/ai-access-code.jpg)
 
-7. 终端显示连接信息，授权完成。随时可以用下面的命令查看当前连接和已授权的范围：
-
-   ```bash
-   stationos-cli auth status
-   ```
 
 <Callout title="授权码过期了怎么办" type="info">
   授权码 5 分钟内有效，过期后重新运行 `stationos-cli setup` 或 `stationos-cli auth login`，获取新的授权码。
@@ -141,6 +176,14 @@ stationos-cli setup --server https://192.168.1.100:9501
 
 - **删除文件等破坏性操作**：AI 客户端会先说明要执行的操作和目标，得到你的同意后才继续。
 - **存储管理类操作和删除团队文件夹**：例如创建存储池、调整 RAID。AI 客户端会向你索取 NAS 账号密码，密码校验通过后设备才执行。密码错误可以重试，失败次数过多会被暂时锁定。
+
+## 接入后能做到什么
+
+授权完成后，在对话里直接说要做的事。例如查看存储空间的状态：
+
+> 获取下存储空间的状态
+
+![查看存储空间的状态](/images/common/app-guide/settings-img/ai-access-agent-demo.png)
 
 ## 常见问题
 
