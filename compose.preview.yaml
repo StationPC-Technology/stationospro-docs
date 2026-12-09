@@ -8,6 +8,9 @@ services:
         NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org}"
         NEXT_PUBLIC_SITE_URL: "http://${PREVIEW_IP:?set PREVIEW_IP}:3002"
         NEXT_PUBLIC_POSTHOG_KEY: ""
+    environment:
+      FEEDBACK_API_URL: "${FEEDBACK_API_URL:-}"
+      FEEDBACK_API_TOKEN: "${FEEDBACK_API_TOKEN:-}"
     ports:
       - "${PREVIEW_IP:?set PREVIEW_IP}:3002:3000"
     restart: unless-stopped

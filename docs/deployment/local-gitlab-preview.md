@@ -33,6 +33,8 @@
 | --- | --- | --- |
 | `PREVIEW_IP` | `172.16.0.251` | 端口绑定地址和站点 URL |
 | `NPM_REGISTRY` | `https://registry.npmmirror.com` | Docker 构建时使用的 npm 源。留空时使用 npm 官方源 |
+| `FEEDBACK_API_URL` | 反馈服务的完整接口 URL | 预览容器提交反馈时使用 |
+| `FEEDBACK_API_TOKEN` | 反馈服务签发的令牌 | 预览容器请求反馈服务时鉴权。将可见性设为 **Masked** |
 
 在项目的 **Settings → CI/CD → General pipelines** 中确认启用了 **Prevent outdated deployment jobs**，避免较旧的流水线晚到时覆盖已经发布的新版本。
 
@@ -55,11 +57,11 @@ curl --noproxy '*' -fsS -o /dev/null -w '%{http_code}\n' \
   http://172.16.0.251:3002/zh/desktop
 ```
 
-从办公网电脑访问首页、中文文档并试一次搜索。作业待执行时先看 Runner 是否在线、标签是否匹配，以及默认分支是否受保护。构建停在 `npm ci` 时核对 `NPM_REGISTRY`，并检查构建容器能否连接该源。
+从办公网电脑访问首页、中文文档并试一次搜索。反馈变量配置完成后，在文档页提交一次测试反馈，确认页面显示提交成功。作业待执行时先看 Runner 是否在线、标签是否匹配，以及默认分支是否受保护。构建停在 `npm ci` 时核对 `NPM_REGISTRY`，并检查构建容器能否连接该源。
 
 ## 手动部署
 
-在服务器的仓库根目录 `.env` 设置 `PREVIEW_IP` 和可选的 `NPM_REGISTRY`，切到待评审提交后执行：
+在服务器的仓库根目录 `.env` 设置 `PREVIEW_IP` 和可选的 `NPM_REGISTRY`。需要使用反馈时，在同一文件设置 `FEEDBACK_API_URL` 和 `FEEDBACK_API_TOKEN`。切到待评审提交后执行：
 
 ```bash
 docker compose --progress plain -p stationpc-help-preview -f compose.preview.yaml build &&
