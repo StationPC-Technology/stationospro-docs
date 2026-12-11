@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: 파일 공유 프로토콜
 description: SMB, WebDAV, FTP, NFS 및 Time Machine 파일 서비스 구성
 ---
@@ -124,6 +124,54 @@ NFS는 Linux, Unix, 가상 머신 또는 일부 플레이어 장치에서 공유
 | NFS 서비스 스위치 | 켜야 NFS 주소로 마운트할 수 있습니다. |
 | 표시되는 디렉터리 범위 설정 | 서비스가 꺼져 있으면 사용할 수 없으며, 켜면 NFS에서 표시되는 디렉터리를 구성할 수 있습니다. |
 | 연결 방법 | macOS `nfs://IP/路径` 및 Windows `\\IP\路径` 예시를 제공합니다. |
+
+### Linux에서 NFS 연결하기
+
+1. NFS 서비스가 켜져 있는지 확인하고 페이지에 표시된 NFS 주소를 복사합니다. Linux는 `서버:/경로` 형식을 사용합니다. 예를 들어 `nfs://192.168.1.10/mnt/share/5001/nfs`를 `192.168.1.10:/mnt/share/5001/nfs`로 바꿉니다. 실제 경로는 페이지 표시를 따르십시오.
+2. NFS 클라이언트 도구를 설치합니다.
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. 마운트 지점을 만들고 공유 디렉터리를 마운트합니다.
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. 마운트 결과를 확인하고 파일에 접근합니다.
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. 일시적으로 연결을 해제하려면 다음을 실행합니다.
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+부팅 시 자동으로 마운트하려면 다음 설정을 `/etc/fstab`에 추가한 후 `sudo mount -a`로 테스트합니다.
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail`은 NAS가 오프라인일 때 Linux 시작이 막히지 않도록 합니다. `fstab`을 수정하기 전에 백업하는 것이 좋습니다.
 
 <Callout title="보안 안내" type="warn">
   - NFS는 계정 비밀번호 인증을 수행하지 않을 수 있으므로 신뢰할 수 있는 LAN에서만 켜고 표시되는 디렉터리 범위와 클라이언트 권한으로 접근을 제한하십시오.

@@ -58,6 +58,18 @@ function firstRewrite(writers: Rewriter[], pathname: string): string | undefined
 export function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
 
+  // Copy and view links include the locale, including English. Serve these
+  // routes before locale hiding and the document Markdown suffix rewrite.
+  const [, locale, root] = pathname.split('/', 3);
+  if (`/${root}` === docsContentRoute && i18n.languages.includes(locale)) {
+    return NextResponse.next();
+  }
+  if (pathname.startsWith(`${docsContentRoute}/`)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${i18n.defaultLanguage}${pathname}`;
+    return NextResponse.rewrite(url);
+  }
+
   // 1. Handle `.md` suffix and markdown-preferred requests (e.g. LLM crawlers).
   //    Done before the i18n middleware because i18n would rewrite the path
   //    and short-circuit, preventing the markdown route from being reached.

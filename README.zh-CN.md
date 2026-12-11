@@ -8,10 +8,10 @@
 
 ## 在线文档
 
-帮助中心在线地址：**https://docs.stationpc.com**
+帮助中心在线地址：**https://help.stationpc.com**
 
-- 简体中文：<https://docs.stationpc.com/zh/docs>
-- English：<https://docs.stationpc.com/docs>
+- 简体中文：<https://help.stationpc.com/zh>
+- English：<https://help.stationpc.com/>
 
 ## 文档内容
 
@@ -27,7 +27,7 @@
 
 如果文档无法解决你的问题，可以通过以下方式联系我们：
 
-- **在线帮助中心**：<https://docs.stationpc.com>
+- **在线帮助中心**：<https://help.stationpc.com>
 - **官方网站**：<https://www.stationpc.com>
 - **StationNAS App**：可在各大应用商店及 StationPC 官网下载
 - **技术支持邮箱**：service@stationipc.com

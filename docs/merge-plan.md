@@ -22,7 +22,7 @@
 | P2 内容管道 | ✅ | `scripts/portable/{convert,clone-meta,fix-links}.mjs`、`scripts/update-sourcehash.mjs` |
 | P3 中文导入 | ✅ | `content/docs/zh/portable/` 111 篇；图片 452 张 / 88MB 去重后入库 `public/images/common/portable/` |
 | P4 译文 | ✅ | 8 语言 × 111 篇齐平；`glossary.json` keep 30 条 + 22 条词条 × 7 语言 |
-| P5 切流 | ⏳ 待发布窗口（代码侧已备好） | [docs/cutover-checklist.md](./cutover-checklist.md)、`docs/deployment/nginx-redirect-pocketcloud.conf`（739 条旧 URL / 1,314 条精确 location，`scripts/portable/nginx-map.mjs` 生成） |
+| P5 切流 | ⏳ 待发布窗口（代码侧已备好） | [docs/cutover-checklist.md](./cutover-checklist.md)、`[域名切换计划](./domain-cutover-plan.md) |
 
 提交：`b482111`（P1–P3 + 文档）、`4771850`（P4 译文）、`3f928c0`（进度与切流清单）、`bc4dd5c`（截图）、`ffd9cb8`（应用内旧 URL 兜底 301）、`0bbc7cd`（旧站全量 301 映射）。当前 `npm run build` = **3,735 个静态页面**，`check:content` 与 `types:check` 全绿；旧 URL 端到端实测 308 → 200。
 
@@ -390,6 +390,8 @@ cd stationospro-docs && git switch -c feat/pocketcloud && npm ci
 ## 附录 B：301 映射（延后执行）
 
 ### B.1 旧站 → 新站
+
+> 下文保留最初并站时的历史方案。现在的发布步骤与配置见[域名切换手册](./cutover-checklist.md)。
 
 **推荐直接用生成好的文件**：`docs/deployment/nginx-redirect-pocketcloud.conf` —— 739 条旧 URL（含无尾斜杠变体共 1,314 条 `location =`），由 `node scripts/portable/nginx-map.mjs` 扫描旧站 `docs/<locale>/pocketcloud/**/*.md` 生成，映射明细在 `reports/url-map-full.csv`（`locale,from,to,kind`）。生成器的落点规则：页面存在 → 同页；目录页没有 index → 第一个子页（36 条）；被删页（Authing 5 篇、空占位 8 篇）→ 最近存在的祖先或产品落地页（42 条）；`contact/contact` → 站级 `/contact`；`search` → 产品落地页；`trouble_issue/connect_issue` → `troubleshooting/connect-issue`。
 

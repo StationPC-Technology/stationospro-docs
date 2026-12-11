@@ -1,43 +1,51 @@
-// 生成「旧站每一个 URL → 新站目标」的完整映射，供切流时 nginx 301 使用。
-//
-// 与 reports/url-map.csv（转换器产出，只含真正导入了的页面）不同：本脚本把
-// 旧站 739 个 .md 全部覆盖——被删掉的 Authing 页、空占位页也要有落点，
-// 否则切流后这些历史 URL 会 404。
-//
-//   node scripts/portable/nginx-map.mjs
-//
-// 产物：
-//   reports/url-map-full.csv                  locale,from,to,kind
-//   docs/deployment/nginx-redirect-pocketcloud.conf
-//
-// 用法（旧站 server 块内 include）：
-//   include /etc/nginx/snippets/pocketcloud-redirects.conf;
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+// 更新迁移 CSV，并生成 help.stationpc.com 专用的旧路径规则和验收清单。
+// LEGACY_DOCS_ROOT=/path/to/stationpc_nas_help npm run legacy:map
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 
 const DOCS = path.resolve(import.meta.dirname, '../..');
-const WS = path.resolve(DOCS, '..');
-const OLD = path.join(WS, 'stationpc_nas_help');
+const OLD = process.env.LEGACY_DOCS_ROOT;
 const CONTENT = path.join(DOCS, 'content/docs');
 const REPORTS = path.join(DOCS, 'reports');
-const SITE = 'https://docs.stationpc.com';
 
 // 旧语言目录 → 新语言段（en 的源在 docs/pocketcloud，没有目录前缀）
 const LOCALES = [
-  { oldDir: '', newLocale: 'en', siteName: '/', label: 'en' },
-  { oldDir: 'zh-CN', newLocale: 'zh', siteName: '/zh', label: 'zh-CN' },
-  { oldDir: 'zh-TW', newLocale: 'zh-Hant', siteName: '/zh-Hant', label: 'zh-TW' },
-  { oldDir: 'ja-JP', newLocale: 'ja', siteName: '/ja', label: 'ja-JP' },
-  { oldDir: 'ko-KR', newLocale: 'ko', siteName: '/ko', label: 'ko-KR' },
-  { oldDir: 'de-DE', newLocale: 'de', siteName: '/de', label: 'de-DE' },
+  { oldDir: '', newLocale: 'en', siteName: '/' },
+  { oldDir: 'zh-CN', newLocale: 'zh', siteName: '/zh' },
+  { oldDir: 'zh-TW', newLocale: 'zh-Hant', siteName: '/zh-Hant' },
+  { oldDir: 'ja-JP', newLocale: 'ja', siteName: '/ja' },
+  { oldDir: 'ko-KR', newLocale: 'ko', siteName: '/ko' },
+  { oldDir: 'de-DE', newLocale: 'de', siteName: '/de' },
 ];
 
 // 显式特例：这几页在新站换了位置或归宿
 const OVERRIDES = {
-  'contact/contact': { to: '', kind: 'station-contact' }, // 升为站级 /contact
+  'contact/contact': { to: 'portable/contact', kind: 'product-contact' },
   search: { to: 'portable', kind: 'product-landing' }, // 旧全文搜索页取消
   'trouble_issue/connect_issue': { to: 'portable/troubleshooting/connect-issue', kind: 'merged' },
+  'guides/users': { to: 'portable/guides/create-user', kind: 'merged' },
 };
+// 迁移时已决定删除的 Authing OSS 文档，见 docs/merge-plan.md §2.7。
+const RETIRED = new Set([
+  'guides/basics/console',
+  'guides/basics/platform-guide/integrate-with-backend-app',
+  'guides/basics/platform-guide/integrate-with-mobile-app',
+  'guides/basics/platform-guide/integrate-with-regular-web-app',
+  'guides/basics/platform-guide/integrate-with-spa',
+]);
+const RETIRE_REASON = 'Authing OSS 遗留功能已退役（合并计划 §2.7）';
+// 旧站 `public/` 下的静态页：不走 VuePress 路由，语言段写在文件名里
+// （`/policies/agreement_zh.html`）。只有实际存在的文件算旧链接，不生成
+// 去后缀、加尾斜杠之类的别名——旧站对那些地址只回落首页。
+// 键是去掉语言段的相对路径，值是新站 `portable/` 下的落点。
+const STATIC_PAGES = {
+  'policies/agreement': 'policies/user-agreement',
+  'policies/privacy': 'policies/privacy-policy',
+};
+// 文件名里的语言段 → 新语言目录（旧站只发布过这六种语言）
+const STATIC_FILE_LOCALES = { zh: 'zh', 'zh-TW': 'zh-Hant', en: 'en', 'ja-JP': 'ja', 'ko-KR': 'ko', 'de-DE': 'de' };
+const SAFE_PATH = /^\/(?:[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\/)*(?:[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*)?$/;
 
 function walk(dir, base = '') {
   const out = [];
@@ -104,17 +112,20 @@ function fallback(slug, portableDir) {
 }
 
 function targetFor(oldRelPath, portableDir) {
-  const special = OVERRIDES[oldRelPath.replace(/\.md$/, '')];
-  if (special) {
-    if (special.kind === 'station-contact') return { to: 'contact', kind: 'station-contact' };
-    return { to: special.to, kind: special.kind };
-  }
-
   const isIndex = path.basename(oldRelPath) === 'README.md';
   const relNoExt = isIndex
     ? path.dirname(oldRelPath) // README 代表它所在目录
     : oldRelPath.replace(/\.md$/, '');
   const key = relNoExt === '.' ? '' : relNoExt;
+
+  const special = Object.hasOwn(OVERRIDES, key) ? OVERRIDES[key] : null;
+  if (special) {
+    if (!resolvePage(special.to.slice('portable'.length + 1), portableDir)) {
+      throw new Error(`特例落点不存在：${portableDir} / ${special.to}`);
+    }
+    return special;
+  }
+  if (RETIRED.has(key)) return { to: '', kind: 'retired' };
 
   if (isIndex) {
     // 目录页：先看目录自己有没有 index，没有就落到第一个子页
@@ -130,80 +141,117 @@ function targetFor(oldRelPath, portableDir) {
   return { to: fallback(key, portableDir), kind: 'fallback' };
 }
 
+function addRule(rules, from, rule) {
+  if (!SAFE_PATH.test(from) || (rule.to && !SAFE_PATH.test(rule.to))) {
+    throw new Error(`无效的 Nginx 路径：${from} → ${rule.to}`);
+  }
+  const prior = rules.get(from);
+  if (prior && prior.to !== rule.to) {
+    throw new Error(`旧路径落点冲突：${from}（${prior.source} / ${rule.source}）`);
+  }
+  if (!prior) rules.set(from, rule);
+}
+
+function buildHelpRules(rows) {
+  const rules = new Map();
+  const aliases = [];
+  addRule(rules, '/', { to: '/', kind: 'home', source: 'docs/README.md' });
+  addRule(rules, '/index.html', { to: '/', kind: 'home-alias', source: 'docs/README.md' });
+
+  // 先保留实际发布的文件形态，再填充没有真实文件占用的别名。
+  for (const row of rows.filter((entry) => entry.locale === 'en' && entry.kind !== 'static')) {
+    const { from, to, kind, source } = row;
+    if (kind === 'fallback') throw new Error(`请明确旧页面的落点或退役原因：${from}`);
+    const rule = { to, kind, source, ...(kind === 'retired' ? { reason: RETIRE_REASON } : {}) };
+    const bare = from.replace(/\/$/, '');
+    const variants = [bare, `${bare}/`, `${bare}.html`, `${bare}/index.html`];
+    const published = from.endsWith('/') ? [from, `${from}index.html`] : [`${from}.html`];
+    for (const route of published) addRule(rules, route, rule);
+    aliases.push({ variants, rule });
+  }
+  const published = new Set(rules.keys());
+  for (const { variants, rule } of aliases) {
+    for (const from of variants) {
+      if (!published.has(from)) addRule(rules, from, rule);
+    }
+  }
+  for (const { from, to, kind, source } of rows.filter((entry) => entry.kind === 'static')) {
+    addRule(rules, from, { to, kind, source });
+  }
+  return [...rules].sort(([a], [b]) => a.localeCompare(b)).map(([from, rule]) => ({ from, ...rule }));
+}
+
 function main() {
-  mkdirSync(REPORTS, { recursive: true });
+  const { values } = parseArgs({ options: { status: { type: 'string', default: '307' } } });
+  const status = Number(values.status);
+  if (status !== 307 && status !== 308) throw new Error('--status 必须是 307 或 308');
+  if (!OLD) throw new Error('请用 LEGACY_DOCS_ROOT 指定旧仓库根目录');
   const rows = [];
   const seen = new Set();
-  const emitted = new Set();
-  let duplicates = 0;
-  const nginx = [
-    '# 由 scripts/portable/nginx-map.mjs 生成，勿手改。',
-    '# 旧站（help.stationpc.cn / help.stationpc.com）每一个历史 URL 到 docs.stationpc.com 的 301。',
-    '# 规则按语言分组；精确 location 匹配，无需关心先后顺序。',
-    '',
-  ];
 
-  for (const { oldDir, newLocale, siteName, label } of LOCALES) {
+  for (const { oldDir, newLocale, siteName } of LOCALES) {
     const root = oldDir
       ? path.join(OLD, 'docs', oldDir, 'pocketcloud')
       : path.join(OLD, 'docs', 'pocketcloud');
-    if (!exists(root)) {
-      console.warn(`[skip] 找不到旧站目录：${root}`);
-      continue;
-    }
+    if (!exists(root)) throw new Error(`找不到旧站目录：${root}`);
 
     const portableDir = path.join(CONTENT, newLocale, 'portable');
     const files = walk(root).sort();
-    nginx.push(`# ---- ${label} → ${newLocale} (${files.length} 条)`);
 
     for (const rel of files) {
       const fromPath = rel.endsWith('README.md')
         ? rel.slice(0, -'README.md'.length)
         : rel.replace(/\.md$/, '');
       const oldUrl = `${oldDir ? `/${oldDir}` : ''}/pocketcloud/${fromPath}`;
-      if (seen.has(oldUrl)) {
-        duplicates += 1;
-        continue;
-      }
+      if (seen.has(oldUrl)) throw new Error(`重复的旧 URL：${oldUrl}`);
       seen.add(oldUrl);
       const { to, kind } = targetFor(rel, portableDir);
-      const newUrl = to === 'contact' ? `${siteName === '/' ? '' : siteName}/contact` : `${siteName === '/' ? '' : siteName}/${to}`;
+      const newUrl = to ? `${siteName === '/' ? '' : siteName}/${to}` : '';
 
       rows.push({
         locale: newLocale,
         from: oldUrl,
         to: newUrl,
         kind,
+        source: path.posix.join('docs', oldDir, 'pocketcloud', rel),
       });
-      nginx.push(`location = ${oldUrl} { return 301 ${SITE}${newUrl}; }`);
-      // 目录页旧 URL 带尾斜杠（VuePress 规范），但也可能被外部链接写成不带斜杠
-      if (oldUrl.endsWith('/')) {
-        const bare = oldUrl.slice(0, -1);
-        // 不带斜杠的形式可能与另一页（如 `changelog.md` 与 `changelog/README.md`）撞车
-        if (bare && !seen.has(bare) && !emitted.has(bare)) {
-          emitted.add(bare);
-          nginx.push(`location = ${bare} { return 301 ${SITE}${newUrl}; }`);
-        }
-      }
     }
-    nginx.push('');
   }
 
-  // CSV
+  for (const [name, slug] of Object.entries(STATIC_PAGES)) {
+    for (const [fileLocale, newLocale] of Object.entries(STATIC_FILE_LOCALES)) {
+      const rel = `${name}_${fileLocale}.html`;
+      const source = path.posix.join('docs/.vuepress/public', rel);
+      if (!exists(path.join(OLD, source))) throw new Error(`找不到旧站静态页：${source}`);
+      const target = resolvePage(slug, path.join(CONTENT, newLocale, 'portable'));
+      if (!target) throw new Error(`静态页落点不存在：${newLocale}/portable/${slug}`);
+      const prefix = LOCALES.find(({ newLocale: l }) => l === newLocale).siteName;
+      rows.push({
+        locale: newLocale,
+        from: `/${rel}`,
+        to: `${prefix === '/' ? '' : prefix}/${target}`,
+        kind: 'static',
+        source,
+      });
+    }
+  }
+
+  const rules = buildHelpRules(rows);
+  const nginx = [
+    '# 由 npm run legacy:map 生成，加载到 help.stationpc.com 的 HTTPS server 块。',
+    '',
+    ...rules.filter(({ kind }) => kind !== 'home').map(({ from, to, kind }) => (
+      kind === 'retired'
+        ? `location = ${from} { return 410; }`
+        : `location = ${from} { return ${status} ${to}$is_args$args; }`
+    )),
+  ];
   const csv = ['locale,from,to,kind', ...rows.map((r) => `${r.locale},${r.from},${r.to},${r.kind}`)].join('\n');
   writeFileSync(path.join(REPORTS, 'url-map-full.csv'), `${csv}\n`);
-
-  // nginx snippet
-  const confDir = path.join(DOCS, 'docs/deployment');
-  mkdirSync(confDir, { recursive: true });
-  writeFileSync(path.join(confDir, 'nginx-redirect-pocketcloud.conf'), `${nginx.join('\n')}\n`);
-
-  // 统计
-  const byKind = rows.reduce((acc, r) => ({ ...acc, [r.kind]: (acc[r.kind] ?? 0) + 1 }), {});
-  console.log(`共 ${rows.length} 条旧 URL（跳过重复 ${duplicates} 条）`);
-  for (const [kind, n] of Object.entries(byKind).sort()) console.log(`  ${kind}: ${n}`);
-  console.log('→ reports/url-map-full.csv');
-  console.log('→ docs/deployment/nginx-redirect-pocketcloud.conf');
+  writeFileSync(path.join(DOCS, 'docs/deployment/nginx-help-legacy-redirects.conf'), `${nginx.join('\n')}\n`);
+  const entries = rules.map((rule) => `    ${JSON.stringify(rule)}`).join(',\n');
+  writeFileSync(path.join(REPORTS, 'help-legacy-routes.json'), `{\n  "status": ${status},\n  "rules": [\n${entries}\n  ]\n}\n`);
+  console.log(`迁移记录 ${rows.length} 条，help 验收地址 ${rules.length} 个。`);
 }
 
 main();

@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: ファイル共有プロトコル
 description: SMB、WebDAV、FTP、NFS、Time Machine のファイルサービスの設定
 ---
@@ -124,6 +124,54 @@ NFS は Linux、Unix、仮想マシン、一部の再生デバイスが共有デ
 | NFS サービスのスイッチ | 有効にした後でのみ、NFS アドレスでマウントできます。 |
 | 表示するディレクトリ範囲の設定 | サービスが無効のときは使用できません。有効にすると NFS で表示するディレクトリを設定できます。 |
 | 接続方法 | macOS の `nfs://IP/パス` と Windows の `\\IP\パス` の例を提供します。 |
+
+### Linux から NFS に接続する
+
+1. NFS サービスが有効になっていることを確認し、ページに表示された NFS アドレスをコピーします。Linux では `サーバー:/パス` 形式を使用します。たとえば、`nfs://192.168.1.10/mnt/share/5001/nfs` は `192.168.1.10:/mnt/share/5001/nfs` に書き換えます。実際のパスはページの表示に従ってください。
+2. NFS クライアントツールをインストールします。
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. マウントポイントを作成し、共有ディレクトリをマウントします。
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. マウント結果を確認し、ファイルにアクセスします。
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. 一時的に切断する場合は、次を実行します。
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+起動時に自動マウントするには、次の設定を `/etc/fstab` に追加し、`sudo mount -a` でテストします。
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` を指定すると、NAS がオフラインでも Linux の起動がブロックされません。`fstab` を変更する前にバックアップすることをおすすめします。
 
 <Callout title="セキュリティのヒント" type="warn">
   - NFS はアカウントとパスワードによる認証を行わない場合があります。信頼できる LAN 内でのみ有効にし、表示するディレクトリ範囲とクライアントの権限でアクセスを制限してください。

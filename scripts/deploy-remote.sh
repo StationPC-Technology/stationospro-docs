@@ -5,14 +5,16 @@
 # 环境变量：
 #   IMAGE     必填。完整镜像地址（由 workflow 注入到脚本开头）。
 #   ENV_FILE  可选。运行时环境变量文件，默认 /etc/stationnas-docs.env。
+#   CONTAINER、HOST_PORT 可选。用独立名称和端口运行预演容器。
 set -eu
 
 IMAGE="${IMAGE:?IMAGE is required}"
 ENV_FILE="${ENV_FILE:-/etc/stationnas-docs.env}"
-CONTAINER="stationnas-docs"
+CONTAINER="${CONTAINER:-stationnas-docs}"
+HOST_PORT="${HOST_PORT:-3000}"
 REPO="ghcr.io/stationpc-technology/stationospro-docs"
-HEALTH_URL="http://127.0.0.1:3000/"
-TAG="${IMAGE##*:}"
+HEALTH_URL="http://127.0.0.1:$HOST_PORT/"
+RELEASE="${IMAGE##*:}"
 
 command -v docker >/dev/null 2>&1 || { echo "ERROR: docker not found"; exit 1; }
 command -v curl >/dev/null 2>&1 || { echo "ERROR: curl not found"; exit 1; }
@@ -25,11 +27,13 @@ for key in FEEDBACK_API_URL FEEDBACK_API_TOKEN; do
   grep -Eq "^${key}=.+[^[:space:]]" "$ENV_FILE" || { echo "ERROR: $key is empty in $ENV_FILE"; exit 1; }
 done
 
-# 记录旧镜像，健康检查失败时回滚
-PREV_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$CONTAINER" 2>/dev/null || true)"
+# 记录旧容器的镜像 ID，重建同一标签后仍能恢复其实际运行版本。
+PREV_IMAGE="$(docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null || true)"
+PREV_RELEASE="$(docker inspect -f '{{index .Config.Labels "deploy.sha"}}' "$CONTAINER" 2>/dev/null || true)"
 
 echo "==> Pulling $IMAGE"
 docker pull "$IMAGE"
+docker tag "$IMAGE" "$REPO:deployed-$RELEASE"
 
 echo "==> Replacing container"
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
@@ -37,18 +41,18 @@ docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 start_container() {
   docker run -d --name "$CONTAINER" \
     --restart unless-stopped \
-    -p 127.0.0.1:3000:3000 \
+    -p "127.0.0.1:$HOST_PORT:3000" \
     --env-file "$ENV_FILE" \
     --label "deploy.sha=$1" \
     "$2" >/dev/null
 }
 
-if ! start_container "$TAG" "$IMAGE"; then
+if ! start_container "$RELEASE" "$IMAGE"; then
   echo "ERROR: failed to start $IMAGE"
   if [ -n "$PREV_IMAGE" ]; then
     echo "==> Rolling back to $PREV_IMAGE"
     docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-    start_container "${PREV_IMAGE##*:}" "$PREV_IMAGE" || true
+    start_container "$PREV_RELEASE" "$PREV_IMAGE" || true
   fi
   exit 1
 fi
@@ -71,7 +75,7 @@ if [ "$OK" -ne 1 ]; then
   if [ -n "$PREV_IMAGE" ]; then
     echo "==> Rolling back to $PREV_IMAGE"
     docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-    start_container "${PREV_IMAGE##*:}" "$PREV_IMAGE" || true
+    start_container "$PREV_RELEASE" "$PREV_IMAGE" || true
     sleep 5
     if curl -fsSL --noproxy '*' --max-time 5 -o /dev/null "$HEALTH_URL"; then
       echo "Rollback container is healthy"
@@ -87,9 +91,8 @@ fi
 echo "Health check passed"
 docker ps --filter "name=^/${CONTAINER}$" --format '{{.Status}}' || true
 
-# 清理旧镜像：保留最近 5 个 sha 镜像；latest 不受影响
-docker image ls "$REPO" --format '{{.CreatedAt}}|{{.ID}}|{{.Tag}}' \
-  | grep -v '|latest$' \
+# 只清理本脚本维护的归档标签，预演容器和其他镜像标签各自保留。
+docker image ls --filter "reference=$REPO:deployed-*" --format '{{.CreatedAt}}|{{.ID}}|{{.Tag}}' \
   | sort -r \
   | tail -n +6 \
   | cut -d'|' -f3 \

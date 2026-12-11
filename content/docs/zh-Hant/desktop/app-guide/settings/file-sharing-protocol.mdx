@@ -1,5 +1,5 @@
 ---
-sourceHash: 91212d4c0038
+sourceHash: beeddb076615
 title: 檔案共享協定
 description: 設定 SMB、WebDAV、FTP、NFS 與 Time Machine 檔案服務
 ---
@@ -124,6 +124,54 @@ NFS 常用於 Linux、Unix、虛擬機或部分播放裝置直接掛載共享目
 | NFS 服務開關 | 開啟後才可使用 NFS 位址掛載。 |
 | 設定可見目錄範圍 | 服務未開啟時不可用；開啟後可設定 NFS 可見目錄。 |
 | 連線方式 | 提供 macOS `nfs://IP/路徑` 與 Windows `\\IP\路徑` 範例。 |
+
+### 在 Linux 上連線 NFS
+
+1. 確認 NFS 服務已開啟，並複製頁面顯示的 NFS 位址。Linux 使用 `伺服器:/路徑` 格式，例如把 `nfs://192.168.1.10/mnt/share/5001/nfs` 改寫為 `192.168.1.10:/mnt/share/5001/nfs`。實際路徑以頁面顯示為準。
+2. 安裝 NFS 用戶端工具：
+
+```bash
+# Debian / Ubuntu
+sudo apt update
+sudo apt install nfs-common
+
+# Fedora
+sudo dnf install nfs-utils
+
+# Arch Linux
+sudo pacman -S nfs-utils
+
+# openSUSE
+sudo zypper install nfs-client
+```
+
+3. 建立掛載點並掛載共享目錄：
+
+```bash
+sudo mkdir -p /mnt/stationnas
+sudo mount -t nfs 192.168.1.10:/mnt/share/5001/nfs /mnt/stationnas
+```
+
+4. 檢查掛載結果並存取檔案：
+
+```bash
+df -h /mnt/stationnas
+ls /mnt/stationnas
+```
+
+5. 如需暫時中斷連線，執行：
+
+```bash
+sudo umount /mnt/stationnas
+```
+
+如需開機自動掛載，將以下設定加入 `/etc/fstab` 後執行 `sudo mount -a` 測試：
+
+```text
+192.168.1.10:/mnt/share/5001/nfs  /mnt/stationnas  nfs  defaults,nofail,_netdev  0  0
+```
+
+`nofail` 可避免 NAS 離線時阻礙 Linux 啟動；修改 fstab 前建議先備份該檔案。
 
 <Callout title="安全提示" type="warn">
   - NFS 可能不進行帳號密碼驗證，請只在可信區域網路內開啟，並透過可見目錄範圍和用戶端權限限制存取。

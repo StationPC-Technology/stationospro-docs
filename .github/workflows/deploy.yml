@@ -6,6 +6,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build a candidate image without deploying to production
+        type: boolean
+        default: false
+      site_url:
+        description: Public origin for a build-only candidate
+        type: string
+        default: https://help.stationpc.com
 
 jobs:
   build-and-push:
@@ -15,7 +24,7 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image: ghcr.io/stationpc-technology/stationospro-docs:${{ github.sha }}
+      image: ghcr.io/stationpc-technology/stationospro-docs@${{ steps.image.outputs.digest }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,21 +40,29 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
+        id: image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/stationpc-technology/stationospro-docs:${{ github.sha }}
-            ghcr.io/stationpc-technology/stationospro-docs:latest
+            ghcr.io/stationpc-technology/stationospro-docs:${{ inputs.build_only && format('candidate-{0}-{1}', github.run_id, github.run_attempt) || github.sha }}
+            ${{ !inputs.build_only && 'ghcr.io/stationpc-technology/stationospro-docs:latest' || '' }}
           # NEXT_PUBLIC_* 为构建时内联变量（仓库 variables）
           build-args: |
-            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_SITE_URL=${{ (inputs.build_only && inputs.site_url) || vars.NEXT_PUBLIC_SITE_URL }}
             NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
             NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
+      - name: Record immutable image reference
+        env:
+          IMAGE: ghcr.io/stationpc-technology/stationospro-docs@${{ steps.image.outputs.digest }}
+        run: |
+          printf 'Image: `%s`\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Deploy via Alibaba Cloud Assistant
+    if: ${{ !inputs.build_only }}
     needs: build-and-push
     runs-on: ubuntu-latest
     timeout-minutes: 45
